@@ -6,7 +6,7 @@
 
     <groupId>com.almarel</groupId>
     <artifactId>1b1v</artifactId>
-    <version>0.26.2</version>
+    <version>0.26.3</version>
     <packaging>jar</packaging>
 
     <name>1b1v</name>
