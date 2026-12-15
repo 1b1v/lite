@@ -12,6 +12,7 @@ import com.google.inject.Singleton;
 import com.google.inject.multibindings.Multibinder;
 import com.almarel.orion.Orion;
 import com.almarel.orion.brush.api.BrushFeature;
+import com.almarel.orion.brush.curve.CurveDraftStore;
 import com.almarel.orion.brush.handler.BrushHandler;
 import com.almarel.orion.brush.input.InteractionService;
 import com.almarel.orion.brush.presentation.command.handler.BrushSubCommandHandler;
@@ -54,6 +55,9 @@ public class BrushModule extends AbstractModule {
         quitHookBinder.addBinding().to(BrushSyncQuitHook.class);
         quitHookBinder.addBinding().to(FaweOptionQuitHook.class);
         quitHookBinder.addBinding().to(BrushStateQuitHook.class);
+
+        quitHookBinder.addBinding().to(CurveDraftStore.class);
+        Multibinder.newSetBinder(binder(), Listener.class).addBinding().to(CurveDraftStore.class);
 
         // --- БАЗОВЫЕ СЕРВИСЫ ---
         bind(BrushArgsParser.class).in(Scopes.SINGLETON);
@@ -119,15 +123,6 @@ public class BrushModule extends AbstractModule {
 
         // Явное объявление коллекции обработчиков (Handlers) для чистого DI
         Multibinder.newSetBinder(binder(), BrushHandler.class);
-        // [ORION_CUT: FaweConstructBrushState]
-        stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("fawe", FaweConstructBrushState.class));
-        // [ORION_CUT_END]
-        // [ORION_CUT: ArceonConstructBrushState]
-        stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("arceon", ArceonConstructBrushState.class));
-        // [ORION_CUT_END]
-        // [ORION_CUT: ArceonBoulderState]
-        stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("arceon_boulder", ArceonBoulderState.class));
-        // [ORION_CUT_END]
         stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("tool", FaweToolState.class));
         stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("arceon_basic", ArceonBrushState.class));
         stateBinder.addBinding().toInstance(new BrushStateRegistry.Registration("fawe_basic", FaweBrushState.class));

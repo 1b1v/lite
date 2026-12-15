@@ -7,6 +7,7 @@ import com.sk89q.worldedit.function.pattern.AbstractPattern;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.math.Vector2;
 import com.sk89q.worldedit.math.noise.PerlinNoise;
+import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockTypes;
 import com.almarel.orion.pattern.util.BlockPlacementUtil;
@@ -23,8 +24,15 @@ public class FlowersPattern extends AbstractPattern {
     private final WeightedPalette grassPalette;
     private final WeightedPalette flowerPalette;
     private final WeightedPalette tallGrassPalette;
+    private final Region region;
 
-    public FlowersPattern(double frequency, WeightedPalette grassPalette, WeightedPalette flowerPalette, WeightedPalette tallGrassPalette) {
+    public FlowersPattern(double frequency, WeightedPalette grassPalette, WeightedPalette flowerPalette,
+                          WeightedPalette tallGrassPalette) {
+        this(frequency, grassPalette, flowerPalette, tallGrassPalette, null);
+    }
+
+    public FlowersPattern(double frequency, WeightedPalette grassPalette, WeightedPalette flowerPalette,
+                          WeightedPalette tallGrassPalette, Region region) {
         this.perlinBase = new PerlinNoise();
         this.perlinBase.setFrequency(frequency);
 
@@ -34,6 +42,7 @@ public class FlowersPattern extends AbstractPattern {
         this.grassPalette = grassPalette;
         this.flowerPalette = flowerPalette;
         this.tallGrassPalette = tallGrassPalette;
+        this.region = region;
     }
 
     @Override
@@ -66,6 +75,9 @@ public class FlowersPattern extends AbstractPattern {
     }
 
     private boolean canPlaceFlora(Extent extent, int x, int placeY, int checkY, int z) {
+        if (!BlockPlacementUtil.isWithinRegion(region, x, placeY, z)) {
+            return false;
+        }
         if (!extent.getBlock(x, placeY, z).isAir()) {
             return false;
         }
@@ -85,11 +97,14 @@ public class FlowersPattern extends AbstractPattern {
     }
 
     private boolean placeDoublePlant(Extent extent, int x, int y, int z, BlockState state) throws WorldEditException {
+        if (!BlockPlacementUtil.canPlaceDoublePlant(region, x, y, z)) {
+            return false;
+        }
         if (!extent.getBlock(x, y + 1, z).isAir()) {
             return false; // Нет места для верхней половины
         }
 
-        if (!BlockPlacementUtil.placeDoublePlant(extent, x, y, z, state)) {
+        if (!BlockPlacementUtil.placeDoublePlant(extent, region, x, y, z, state)) {
             return placeSingleBlock(extent, x, y, z, state);
         }
         return true;
@@ -151,6 +166,7 @@ public class FlowersPattern extends AbstractPattern {
     }
 
     private boolean placeSingleBlock(Extent extent, int px, int py, int pz, BlockState state) throws WorldEditException {
-        return extent.setBlock(px, py, pz, state);
+        return BlockPlacementUtil.isWithinRegion(region, px, py, pz)
+                && extent.setBlock(px, py, pz, state);
     }
 }

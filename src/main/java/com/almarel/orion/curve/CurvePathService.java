@@ -1,6 +1,8 @@
 package com.almarel.orion.curve;
 
 import com.almarel.orion.curve.data.CurvePoint;
+import com.almarel.orion.curve.path.CurveGenerationBudget;
+import com.almarel.orion.curve.path.CurveBudgetExceededException;
 import com.google.inject.Singleton;
 import com.sk89q.worldedit.math.Vector3;
 
@@ -17,10 +19,32 @@ public class CurvePathService {
     private static final double SMOOTH_SAG_FACTOR = 0.999;
 
     public List<CurvePoint> calculatePath(List<Vector3> rawPoints, double sag) {
+        preflight(rawPoints, sag);
         if (rawPoints.size() == 2) {
             return calculateTwoPointPath(rawPoints, sag);
         } else {
             return calculateCatmullRomPath(rawPoints, sag);
+        }
+    }
+
+    /** Bound allocations before legacy sampling, without changing its shape or sample positions. */
+    private void preflight(List<Vector3> points, double sag) {
+        if (points.size() < 2 || points.size() > 64 || !Double.isFinite(sag)) {
+            throw new IllegalArgumentException("Curve requires 2..64 points and finite Sag.");
+        }
+        var budget = new CurveGenerationBudget();
+        for (int i = 0; i < points.size(); i++) {
+            Vector3 p = points.get(i);
+            if (!Double.isFinite(p.getX()) || !Double.isFinite(p.getY()) || !Double.isFinite(p.getZ())) {
+                throw new IllegalArgumentException("Curve points must be finite.");
+            }
+            if (i > 0) {
+                double steps = p.distance(points.get(i - 1)) * STEPS_PER_BLOCK;
+                if (!Double.isFinite(steps) || steps > CurveGenerationBudget.MAX_SAMPLES) {
+                    throw new CurveBudgetExceededException();
+                }
+                budget.reserveSamples(Math.max(MIN_STEPS, (long) steps) + 1);
+            }
         }
     }
 

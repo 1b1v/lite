@@ -1,12 +1,12 @@
 package com.almarel.orion.brush.custom.plump.data;
 
+import com.almarel.orion.brush.data.pattern.BrushPatterns;
+
 import com.almarel.orion.brush.data.BaseBrushState;
 import com.almarel.orion.brush.data.capabilities.*;
 import com.almarel.orion.brush.data.enums.BrushRotationMode;
 import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.data.enums.ScrollAction;
-import com.almarel.orion.brush.data.presentation.TitledBrush;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.Material;
 
 import lombok.Getter;
@@ -16,12 +16,13 @@ import java.util.*;
 
 @Getter
 @Setter
-public class PlumpBrushState extends BaseBrushState implements ScrollActionable, Rotatable, AxisScalable, TitledBrush, Sizeable,
+public class PlumpBrushState extends BaseBrushState implements ScrollActionable, Rotatable, AxisScalable, Sizeable,
         Hollowable, Anchorable, Patternable, Maskable, Rangeable, Constructable, Groupable, Smearable, RotationModeable,
         ConstructTransformable {
 
     // --- Restored Base Fields ---
-    public String pattern;
+    @Setter(lombok.AccessLevel.NONE)
+    private BrushPatterns patterns = new BrushPatterns();
     public String mask;
     public int range = -1;
     public boolean constructMode = false;
@@ -56,16 +57,10 @@ public class PlumpBrushState extends BaseBrushState implements ScrollActionable,
 
     public PlumpBrushState() {
         super();
-        init();
     }
 
     public PlumpBrushState(Material tool) {
         super(tool);
-        init();
-    }
-
-    private void init() {
-        this.pattern = "stone";
     }
 
     // ==========================================
@@ -104,10 +99,5 @@ public class PlumpBrushState extends BaseBrushState implements ScrollActionable,
     @Override
     public String getGuiIdentifier() {
         return "Plump";
-    }
-
-    @Override
-    public String getMenuTitle(ConfigurationGuiStore configStore) {
-        return "Brush " + getGuiIdentifier() + configStore.getBrushGui().getSuffixHand();
     }
 }

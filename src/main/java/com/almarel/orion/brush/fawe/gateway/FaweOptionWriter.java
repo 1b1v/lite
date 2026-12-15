@@ -82,11 +82,13 @@ public class FaweOptionWriter {
     }
 
     private void applyPattern(BrushTool tool, Player player, LocalSession session, BrushState state) throws Exception {
-        if (state instanceof Patternable patternable) {
-            String patternStr = patternable.getPattern();
+        if (state instanceof Patternable patternable && patternable.getPatternSchema().nativeFillKey() != null) {
+            String patternStr = patternable.getPattern(patternable.getPatternSchema().nativeFillKey());
             if (patternStr != null && !patternStr.isEmpty()) {
                 Pattern pattern = parsePatternCached(player.getUniqueId(), session, player, patternStr);
                 tool.setFill(pattern);
+            } else {
+                tool.setFill(null);
             }
         }
     }

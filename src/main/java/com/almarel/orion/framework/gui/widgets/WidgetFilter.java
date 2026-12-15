@@ -3,6 +3,7 @@ package com.almarel.orion.framework.gui.widgets;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
+import com.almarel.orion.framework.gui.configurationlegacy.Palette;
 import org.bukkit.Material;
 
 public class WidgetFilter {
@@ -19,26 +20,23 @@ public class WidgetFilter {
 
         Material activeMaterial = isPersonal ? Material.BLACK_STAINED_GLASS_PANE : Material.WHITE_STAINED_GLASS_PANE;
 
-        String activeText;
-        String inactiveText;
+        // Тона повторяют фильтр в заголовке окон списков: My — cyan, Presets — жёлтый.
+        String myTone = Palette.color(Palette.ACCENT_CYAN);
+        String presetsTone = Palette.color(Palette.ACCENT_YELLOW);
+        String activeText = Palette.bold(isPersonal ? myTone : presetsTone, isPersonal ? "My" : "Presets");
+        String inactiveText = Palette.LORE_TEXT + (isPersonal ? "Presets" : "My");
 
-        if (isPersonal) {
-            activeText = "§b§lMy";
-            inactiveText = "§7Presets";
-        } else {
-            activeText = "§e§lPresets";
-            inactiveText = "§7My";
-        }
-
-        String title = activeText + " §8[ " + inactiveText + " §8]";
-        String lore = "  §7Switch to " + (isPersonal ? "server presets" : "your brushes");
+        String bracket = Palette.LORE_META + "[ ";
+        String title = activeText + " " + bracket + inactiveText + Palette.LORE_META + " ]";
+        String lore = "  " + Palette.LORE_TEXT + "Switch to "
+                + Palette.LORE_VAL + (isPersonal ? "server presets" : "your brushes");
 
         ItemBuilder builder = new ItemBuilder(activeMaterial)
                 .name(title)
                 .lore(
                         lore,
                         "",
-                        "  §fLMB §7- Toggle"
+                        "  " + Palette.hint("LMB", "Toggle")
                 );
 
         for (int slot : slots) {

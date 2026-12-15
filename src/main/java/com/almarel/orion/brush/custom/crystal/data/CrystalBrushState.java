@@ -1,12 +1,12 @@
 package com.almarel.orion.brush.custom.crystal.data;
 
+import com.almarel.orion.brush.data.pattern.BrushPatterns;
+
 import com.almarel.orion.brush.data.BaseBrushState;
 import com.almarel.orion.brush.data.capabilities.*;
 import com.almarel.orion.brush.data.enums.BrushRotationMode;
 import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.data.enums.ScrollAction;
-import com.almarel.orion.brush.data.presentation.TitledBrush;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.Material;
 
 import lombok.Getter;
@@ -16,12 +16,13 @@ import java.util.*;
 
 @Getter
 @Setter
-public class CrystalBrushState extends BaseBrushState implements ScrollActionable, Rotatable, AxisScalable, TitledBrush, Hollowable,
+public class CrystalBrushState extends BaseBrushState implements ScrollActionable, Rotatable, AxisScalable, Hollowable,
         Sizeable, Anchorable, Patternable, Maskable, Rangeable, Constructable, Groupable, Smearable,
         RotationModeable, ConstructTransformable {
 
     // --- Restored Base Fields ---
-    public String pattern = "stone";
+    @Setter(lombok.AccessLevel.NONE)
+    private BrushPatterns patterns = new BrushPatterns();
     public String mask;
     public int range = -1;
     public boolean constructMode = false;
@@ -100,10 +101,5 @@ public class CrystalBrushState extends BaseBrushState implements ScrollActionabl
     @Override
     public String getGuiIdentifier() {
         return "Crystal";
-    }
-
-    @Override
-    public String getMenuTitle(ConfigurationGuiStore configStore) {
-        return "Brush " + getGuiIdentifier() + configStore.getBrushGui().getSuffixHand();
     }
 }

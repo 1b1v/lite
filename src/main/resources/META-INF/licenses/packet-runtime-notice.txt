@@ -1,0 +1,12 @@
+Packet marker runtime libraries are downloaded, not bundled in this plugin JAR.
+
+PacketEvents 2.13.0 (spigot distribution)
+https://github.com/retrooper/packetevents/releases/tag/v2.13.0
+License: GPL-3.0 (see upstream distribution/source).
+
+VirtualEntities v0.9.0
+https://github.com/twme-ai/VirtualEntities/releases/tag/v0.9.0
+License: MIT; see VirtualEntities-LICENSE.txt and upstream distribution.
+
+Versions and SHA-256 pins: PacketLibraryCatalog in the matching 1b1v source.
+Downloading these libraries does not change their licenses.

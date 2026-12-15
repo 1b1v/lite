@@ -2,10 +2,12 @@ package com.almarel.orion.brush.presentation.command;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.almarel.orion.framework.command.AbstractCommand;
 import com.almarel.orion.brush.data.BrushState;
 import com.almarel.orion.brush.data.capabilities.Sizeable;
-import com.almarel.orion.brush.fawe.data.FaweConstructBrushState;
+import com.almarel.orion.brush.fawe.data.FaweBrushState;
 import com.almarel.orion.brush.state.BrushStateManager;
 import com.almarel.orion.framework.command.infrastructure.FaweSuggestionProvider;
 import com.almarel.orion.brush.fawe.FaweIntegrationService;
@@ -16,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -26,7 +29,8 @@ public class SizeCommand extends AbstractCommand {
     private final FaweIntegrationService faweIntegrationService;
     private final MessageManager messageManager; // [NEW]
 
-    private static final List<String> COMMANDS = List.of("//size", "/size", "/sz", "/radius");
+    private static final String FAWE_SIZE_PERMISSION = "worldedit.brush.options.size";
+    private static final List<String> COMMANDS = List.of("/size", "/sz", "//sz", "/radius");
 
     @Inject
     public SizeCommand(BrushStateManager brushStateManager,
@@ -51,7 +55,7 @@ public class SizeCommand extends AbstractCommand {
         }
 
         Double size = parseSize(args[0]);
-        if (size == null) {
+        if (size == null || !Double.isFinite(size)) {
             return false;
         }
 
@@ -65,7 +69,7 @@ public class SizeCommand extends AbstractCommand {
             return false;
         }
 
-        return applyBrushSize(player, state, size);
+        return applyBrushSize(player, label, state, size);
     }
 
     private Double parseSize(String raw) {
@@ -84,23 +88,46 @@ public class SizeCommand extends AbstractCommand {
         return item.getType();
     }
 
-    private boolean applyBrushSize(Player player, BrushState state, double size) {
-        // [ORION_CUT: FaweConstructBrushState]
-        if (isFaweDelegatedState(state)) {
-            return false; // Делегируем выполнение в FAWE
+    private boolean applyBrushSize(Player player, String label, BrushState state, double size) {
+        if (state instanceof FaweBrushState faweState) {
+            return applyFaweBrushSize(player, label, faweState, size);
         }
-        // [ORION_CUT_END]
 
         boolean updated = updateSizeableState(state, size);
         notifySizeResult(player, updated, size);
         return true;
     }
 
-    // [ORION_CUT: FaweConstructBrushState]
-    private boolean isFaweDelegatedState(BrushState state) {
-        return state instanceof FaweConstructBrushState;
+    private boolean applyFaweBrushSize(Player player, String label, FaweBrushState state, double size) {
+        if (!player.hasPermission(FAWE_SIZE_PERMISSION)) {
+            // Нативный /size сам покажет FAWE-отказ; Orion-only алиасы не должны стать unknown.
+            if ("/size".equalsIgnoreCase(label)) {
+                return false;
+            }
+            messageManager.send(player, OrionMessage.CMD_NO_PERM);
+            return true;
+        }
+
+        // FAWE принимает для /size целое число и проверяет индивидуальный лимит игрока.
+        if (!Double.isFinite(size) || size != Math.rint(size)
+                || size < Integer.MIN_VALUE || size > Integer.MAX_VALUE) {
+            return false;
+        }
+        try {
+            WorldEdit.getInstance().checkMaxBrushRadius(size, BukkitAdapter.adapt(player));
+        } catch (RuntimeException rejectedByFawe) {
+            return false;
+        }
+
+        int faweSize = (int) size;
+        if (!faweIntegrationService.setBrushSize(player, state.getTool(), faweSize)) {
+            return false;
+        }
+
+        state.setSize(faweSize);
+        messageManager.send(player, OrionMessage.BRUSH_SIZE_SET, formatSize(faweSize));
+        return true;
     }
-    // [ORION_CUT_END]
 
     private boolean updateSizeableState(BrushState state, double size) {
         if (state instanceof Sizeable sizeable) {
@@ -110,9 +137,13 @@ public class SizeCommand extends AbstractCommand {
         return false;
     }
 
+    private String formatSize(double size) {
+        return BigDecimal.valueOf(size).stripTrailingZeros().toPlainString();
+    }
+
     private void notifySizeResult(Player player, boolean updated, double size) {
         if (updated) {
-            messageManager.send(player, OrionMessage.BRUSH_SIZE_SET, size);
+            messageManager.send(player, OrionMessage.BRUSH_SIZE_SET, formatSize(size));
         } else {
             messageManager.send(player, OrionMessage.BRUSH_NO_SIZE);
         }

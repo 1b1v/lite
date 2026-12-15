@@ -108,11 +108,13 @@ public class FaweSessionGateway {
         return (tool != null) ? (int) tool.getSize() : 5;
     }
 
-    public void setBrushSize(Player player, Material toolType, int size) {
+    public boolean setBrushSize(Player player, Material toolType, int size) {
         BrushTool tool = getBrushTool(player, toolType);
-        if (tool != null) {
-            tool.setSize(size);
+        if (tool == null || tool.getBrush() == null) {
+            return false;
         }
+        tool.setSize(size);
+        return true;
     }
 
     public int getBrushRange(Player player, Material toolType) {
@@ -196,6 +198,7 @@ public class FaweSessionGateway {
         if (tool == null) return false;
 
         if (pattern == null || pattern.isEmpty()) {
+            tool.setFill(null);
             return true;
         }
 

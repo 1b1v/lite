@@ -1,14 +1,15 @@
 package com.almarel.orion.brush.presentation.gui.settings;
 
-import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.google.inject.Singleton;
 import com.almarel.orion.brush.data.BrushState;
+import com.almarel.orion.brush.presentation.gui.selector.BrushListText;
 import com.almarel.orion.framework.gui.data.enums.BrushTab;
 import com.almarel.orion.brush.state.BrushStateManager;
 import com.almarel.orion.brush.services.BrushSyncService;
 import com.almarel.orion.framework.gui.data.enums.MenuType;
 import com.almarel.orion.framework.gui.NavBarRenderer;
 import com.almarel.orion.framework.gui.GuiWindowManager;
+import com.almarel.orion.framework.gui.configurationlegacy.Palette;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.data.GuiLayout;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
@@ -129,22 +130,11 @@ public class BrushSettingsRouter implements Listener {
         BrushTab currentTab = session.getActiveBrushTab();
 
         {
-            // [FIX] Используем getGuiIdentifier() для получения точного имени кисти (Sphere, Macro, Plump и т.д.)
-            String brushName = state.getGuiIdentifier();
-            return "§9Brush §a" + brushName;
+            // Заголовок остаётся одним cyan-градиентом. Форматируем базовым Palette,
+            // поскольку пакет GUI Construct целиком вырезается при сборке Lite.
+            return Palette.title(BrushListText.menuTitle(state),
+                    Palette.ACCENT_CYAN, Palette.ACCENT_CYAN_DEEP);
         }
-    }
-
-    /**
-     * Превращает строгий Enum в красивое читаемое имя.
-     */
-    private String formatBrushName(OrionBrushType type) { // no usage
-        if (type == null || type == OrionBrushType.GENERIC) return "Settings";
-        if (type == OrionBrushType.CP) return "CopyPaste";
-        if (type == OrionBrushType.FAWE) return "FAWE";
-
-        String name = type.name();
-        return name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
     }
 
     public void openMacroSelector(Player player, BrushState state) { // no usage

@@ -3,10 +3,8 @@ package com.almarel.orion.curve;
 import com.almarel.orion.framework.concurrent.TaskRunner;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import com.almarel.orion.framework.concurrent.AsyncExecutor;
 import com.almarel.orion.framework.message.MessageManager;
 import com.almarel.orion.framework.message.OrionMessage;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -57,6 +55,10 @@ public class CurveExecutionService {
      * Логирование серверной ошибки и отправка сообщения игроку в основном потоке.
      */
     private void handleFailure(Player player, String errorContext, Exception e) {
+        if (e instanceof CurvePreflightException && e.getSuppressed().length == 0) {
+            taskRunner.runSyncIfOnline(player, p -> messageManager.send(p, OrionMessage.CURVE_PREFLIGHT_REJECTED, e.getMessage()));
+            return;
+        }
         plugin.getLogger().severe(errorContext + " Gen Error: " + e.getMessage());
         taskRunner.runSyncIfOnline(player, p -> messageManager.send(p, OrionMessage.REGION_GEN_ERROR, e.getMessage()));
     }

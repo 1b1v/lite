@@ -233,19 +233,23 @@ public class BrushCommand extends AbstractCommand {
         unbindAll(player);
 
         String[] cleanArgs = extractTrailingArgs(args);
-        persistState(player, tool, label, sub, cleanArgs);
-
-        messageManager.send(player, OrionMessage.BRUSH_BOUND, sub, tool.name());
+        BrushState boundState = persistState(player, tool, label, sub, cleanArgs);
+        if (aliasManager.getBrushProcessor(sub) != null) {
+            messageManager.send(player, OrionMessage.BRUSH_EQUIPPED, boundState.getGuiIdentifier());
+        } else {
+            messageManager.send(player, OrionMessage.BRUSH_TOOL_BOUND, boundState.getGuiIdentifier(), tool.name());
+        }
     }
 
     private String[] extractTrailingArgs(String[] args) {
         return (args.length > 1) ? Arrays.copyOfRange(args, 1, args.length) : new String[0];
     }
 
-    private void persistState(Player player, Material tool, String label, String sub, String[] cleanArgs) {
+    private BrushState persistState(Player player, Material tool, String label, String sub, String[] cleanArgs) {
         BrushState newState = stateFactory.createState(tool, label, sub, cleanArgs);
         // Нативная кисть уже лежит в слоте FAWE: фиксируем квитанцию, а не pending
         stateManager.putSyncedBrushSettings(player, tool, newState);
+        return newState;
     }
 
     private void unbindAll(Player player) {

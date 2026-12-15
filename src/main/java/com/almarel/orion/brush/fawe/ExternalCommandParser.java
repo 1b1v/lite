@@ -18,7 +18,7 @@ public class ExternalCommandParser {
     private static final Set<String> MODIFICATION_PREFIXES = Set.of(
             "/mat", "//mat", "/material", "//material",
             "/mask", "//mask",
-            "/size", "//size", "/range", "//range"
+            "/size", "/range", "//range"
     );
 
     // Алиасы, которые могут идти после креативного префикса, но являются модификаторами

@@ -6,6 +6,5 @@ public enum MenuType {
     SETTINGS,
     COMMANDS,
     BRUSH_MACRO_SELECTOR,
-    BRUSH,
     RECOLOR
 }

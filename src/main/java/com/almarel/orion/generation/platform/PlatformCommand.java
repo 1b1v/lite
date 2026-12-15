@@ -81,7 +81,7 @@ public class PlatformCommand extends AbstractCommand {
 
         var weCtx = sessionResolver.resolve(player);
         if (weCtx.isEmpty()) {
-            player.sendMessage("§c[1b1v] No active WorldEdit session.");
+            messageManager.sendChat(player, "§cNo active WorldEdit session.");
             return true;
         }
         var ctx = weCtx.get();

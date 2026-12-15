@@ -7,6 +7,7 @@ import com.almarel.orion.framework.command.subcommands.OrionSubCommand;
 import com.almarel.orion.framework.data.OrionPermissions;
 import com.almarel.orion.framework.notification.NotificationDigestService;
 import com.almarel.orion.framework.integration.versioncheck.UpdateCheckService;
+import com.almarel.orion.framework.message.MessageManager;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -25,16 +26,19 @@ public class CheckUpdateSubcommand implements OrionSubCommand {
     private final NotificationDigestService digestService;
     private final UpdateNotificationCooldownService cooldownService;
     private final UpdateNotificationSnoozeService snoozeService;
+    private final MessageManager messageManager;
 
     @Inject
     public CheckUpdateSubcommand(UpdateCheckService updateCheckService,
                                  NotificationDigestService digestService,
                                  UpdateNotificationCooldownService cooldownService,
-                                 UpdateNotificationSnoozeService snoozeService) {
+                                 UpdateNotificationSnoozeService snoozeService,
+                                 MessageManager messageManager) {
         this.updateCheckService = updateCheckService;
         this.digestService = digestService;
         this.cooldownService = cooldownService;
         this.snoozeService = snoozeService;
+        this.messageManager = messageManager;
     }
 
     @Override
@@ -55,13 +59,13 @@ public class CheckUpdateSubcommand implements OrionSubCommand {
             cooldownService.clearForPlayer(playerId);
         }
 
-        sender.sendMessage("§8[§b1b1v§8] §7Checking for updates...");
+        messageManager.sendChat(sender, "§7Checking for updates...");
         updateCheckService.forceRefresh(success -> {
             if (!success) {
-                sender.sendMessage("§8[§b1b1v§8] §cFailed to fetch manifest — check console for details.");
+                messageManager.sendChat(sender, "§cFailed to fetch manifest — check console for details.");
                 return;
             }
-            sender.sendMessage("§8[§b1b1v§8] §aManifest refreshed.");
+            messageManager.sendChat(sender, "§aManifest refreshed.");
             if (sender instanceof Player player) {
                 digestService.checkNow(player);
             }

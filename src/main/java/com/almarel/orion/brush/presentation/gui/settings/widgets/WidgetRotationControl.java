@@ -1,12 +1,15 @@
 package com.almarel.orion.brush.presentation.gui.settings.widgets;
 
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
+import com.almarel.orion.framework.gui.widgets.WidgetControls;
 import org.bukkit.Material;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+
+import java.util.List;
 
 public class WidgetRotationControl {
 
@@ -14,36 +17,31 @@ public class WidgetRotationControl {
         void onRotate(String action, int deltaAngle);
     }
 
-    public static void draw(OrionMenuHolder holder, CommonGuiConfig config, RotationCallback callback) {
-        String tUp = "§cUp";
-        String tDown = "§cDown";
-        String tLeanLeft = "§cLean Left";   // Крен влево
-        String tLeanRight = "§cLean Right"; // Крен вправо
-        String tTurnLeft = "§cTurn Left";   // Поворот вокруг оси Y
-        String tTurnRight = "§cTurn Right"; // Поворот вокруг оси Y
-
+    public static void draw(OrionMenuHolder holder, RotationCallback callback) {
         // КРЕСТ (Динамические оси X и Z относительно камеры)
-        drawBtn(holder, config, 11, tUp, "PITCH", true, callback);
-        drawBtn(holder, config, 29, tDown, "PITCH", false, callback);
+        drawBtn(holder, 11, GuiWidgetText.ROTATION_UP, "PITCH", true, callback);
+        drawBtn(holder, 29, GuiWidgetText.ROTATION_DOWN, "PITCH", false, callback);
 
-        drawBtn(holder, config, 19, tLeanLeft, "ROLL", true, callback);
-        drawBtn(holder, config, 21, tLeanRight, "ROLL", false, callback);
+        drawBtn(holder, 19, GuiWidgetText.ROTATION_LEAN_LEFT, "ROLL", true, callback);
+        drawBtn(holder, 21, GuiWidgetText.ROTATION_LEAN_RIGHT, "ROLL", false, callback);
 
         // ДИАГОНАЛИ (Статичная ось Y - Вращение как юла)
-        drawBtn(holder, config, 28, tTurnLeft, "YAW", false, callback);
-        drawBtn(holder, config, 12, tTurnRight, "YAW", true, callback);
+        drawBtn(holder, 28, GuiWidgetText.ROTATION_TURN_LEFT, "YAW", false, callback);
+        drawBtn(holder, 12, GuiWidgetText.ROTATION_TURN_RIGHT, "YAW", true, callback);
     }
 
-    private static void drawBtn(OrionMenuHolder holder, CommonGuiConfig config, int slot,
+    private static void drawBtn(OrionMenuHolder holder, int slot,
                                 String name, String action, boolean invertDir,
                                 RotationCallback callback) {
 
         var builder = new ItemBuilder(Material.PHANTOM_MEMBRANE)
-                .name(name)
-                .lore("  " + config.getText("controls.lkm-pkm", "15°", "15°"),
-                        "  " + config.getText("controls.shift", "45°", "45°"),
-                        // Добавляем подсказку про сброс на колесико
-                        "  " + config.getText("controls.skm", "Reset"));
+                .name(WidgetControls.ITEM_NAME)
+                .lore(WidgetControls.widgetLore(List.of(
+                        name,
+                        GuiWidgetText.controlsLmbRmb("15°", "15°"),
+                        GuiWidgetText.controlsShift("45°", "45°"),
+                        // Подсказка про сброс на колесико
+                        GuiWidgetText.controlsMmb(GuiWidgetText.ACTION_RESET))));
 
         holder.addButton(slot, new GuiMenuButton(builder.build(), e -> {
             ClickType click = e.getClick();

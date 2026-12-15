@@ -10,5 +10,9 @@ public enum OrionBrushType {
     COPY,
     MACRO,
     EDITOR,
+    BRIDGE,
+    LIANA,
+    RIBBON,
+    STREAM,
     SMOOTH;  // [NEW] Наша кисть сглаживания
 }

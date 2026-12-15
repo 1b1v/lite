@@ -15,6 +15,17 @@ import java.util.Map;
 @Singleton
 public class LianaRenderer {
 
+    /** All paths must be fully generated and budget-checked by the caller before entering the renderer. */
+    public int renderPaths(EditSession session, List<List<CurvePoint>> paths, Pattern base, Pattern stem,
+                           Pattern tip, int stemLength) {
+        int count = 0;
+        PerlinNoise noise = new PerlinNoise();
+        noise.setFrequency(0.06);
+        for (var path : paths) count += renderStems(session, path, stem, tip, stemLength, noise);
+        for (var path : paths) count += renderArc(session, path, base);
+        return count;
+    }
+
     public int renderArc(EditSession session, List<CurvePoint> path, Pattern pattern) {
         int count = 0;
         BlockVector3 lastPlaced = null;

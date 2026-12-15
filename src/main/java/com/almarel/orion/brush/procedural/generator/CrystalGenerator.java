@@ -1,5 +1,6 @@
 package com.almarel.orion.brush.procedural.generator;
 
+import com.almarel.orion.brush.data.pattern.PatternSchema;
 import com.google.inject.Inject;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -36,7 +37,7 @@ public class CrystalGenerator {
         );
 
         CrystalShape shape = new CrystalShape(baseRadius);
-        Pattern finalPattern = resolveEffectivePattern(player, st.pattern, overridePattern);
+        Pattern finalPattern = resolveEffectivePattern(player, st.getPattern(PatternSchema.MAIN), overridePattern);
 
         renderer.renderDirect(
                 session, target, player, shape, elements, baseRadius, finalPattern,

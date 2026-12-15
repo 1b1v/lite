@@ -127,3 +127,17 @@
 -keep class com.almarel.orion.bstats.** {
     *;
 }
+# PE/VE are runtime-loaded, not ProGuard inputs. Keep bootstrap class boundaries for delayed linkage.
+-keep class com.almarel.orion.framework.loader.packet.PacketEventsRuntime { *; }
+
+# 08.3. Callbacks implemented by us but invoked by runtime-loaded, relocated PE.
+# PE is not a ProGuard input hierarchy: explicit member boundaries are required.
+# Keep only callback names; adapter/listener class names remain eligible for obfuscation.
+-keepclassmembers class com.almarel.orion.framework.loader.packet.PacketEventsStartupLog$* {
+    public void info(java.lang.String);
+    public void log(java.util.logging.Level, net.kyori.adventure.text.ComponentLike, java.lang.Throwable);
+}
+-keepclassmembers class com.almarel.orion.visualization.packet.PacketClientChunks {
+    public void onPacketSend(com.almarel.orion.lib.packetevents.api.event.PacketSendEvent);
+    public void onUserDisconnect(com.almarel.orion.lib.packetevents.api.event.UserDisconnectEvent);
+}

@@ -11,7 +11,6 @@ import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.function.pattern.Pattern;
 import com.almarel.orion.brush.data.BrushState;
 import com.almarel.orion.brush.data.capabilities.*;
-import com.almarel.orion.brush.fawe.data.FaweConstructBrushState;
 import com.almarel.orion.brush.fawe.util.BrushFormatter;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -57,9 +56,6 @@ public class FaweStateReader {
         captureRange(bt, state);
         captureMask(bt, state);
         captureSourceMask(bt, state);
-        // [ORION_CUT: FaweConstructBrushState]
-        captureConstructSize(bt, state);
-        // [ORION_CUT_END]
         capturePattern(bt, state);
     }
 
@@ -85,18 +81,14 @@ public class FaweStateReader {
         }
     }
 
-    // [ORION_CUT: FaweConstructBrushState]
-    private void captureConstructSize(BrushTool bt, BrushState state) {
-        if (state instanceof FaweConstructBrushState && state instanceof Sizeable sizeable) {
-            sizeable.setSize(bt.getSize());
-        }
-    }
-    // [ORION_CUT_END]
 
     private void capturePattern(BrushTool bt, BrushState state) {
         Pattern pattern = bt.getMaterial();
-        if (pattern != null && state instanceof Patternable patternable) {
-            patternable.setPattern(BrushFormatter.formatPattern(pattern));
+        if (state instanceof Patternable patternable && patternable.getPatternSchema().nativeFillKey() != null) {
+            String key = patternable.getPatternSchema().nativeFillKey();
+            if (pattern != null || patternable.getPatternSchema().slot(key).optional()) {
+                patternable.setPattern(key, pattern == null ? null : BrushFormatter.formatPattern(pattern));
+            }
         }
     }
 }

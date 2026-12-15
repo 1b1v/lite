@@ -3,10 +3,10 @@ package com.almarel.orion.brush.presentation.gui.settings.widgets.grid;
 
 import com.almarel.orion.brush.data.capabilities.FloodFillable;
 import com.almarel.orion.brush.data.capabilities.IgnoreListable;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
 import com.almarel.orion.framework.gui.widgets.WidgetControls;
 import org.bukkit.Material;
 
@@ -15,7 +15,8 @@ import org.bukkit.Material;
  */
 public class WidgetSelection {
 
-    public static void drawFloodFillWidget(OrionMenuHolder holder, int slot, FloodFillable state, CommonGuiConfig config, WidgetControls.ToggleCallback callback) {
+    public static void drawFloodFillWidget(OrionMenuHolder holder, int slot, FloodFillable state,
+                                           Runnable callback) {
         boolean enabled = state.isFloodFillEnabled();
         boolean exact = state.isExactSelection();
 
@@ -24,21 +25,19 @@ public class WidgetSelection {
         boolean glow = false;
 
         if (!enabled) {
-            statusText = "§cDefault (Radius)";
+            statusText = GuiWidgetText.SELECTION_DEFAULT;
             icon = Material.BUCKET;
         } else if (!exact) {
-            statusText = "§eConnected Box";
+            statusText = GuiWidgetText.SELECTION_BOX;
         } else {
-            statusText = "§aConnected Exact";
+            statusText = GuiWidgetText.SELECTION_EXACT;
             glow = true;
         }
 
         var builder = new ItemBuilder(icon)
-                .name("§eSelection: " + statusText)
-                .lore("  §7Click to cycle selection modes:",
-                        "  §8- Default: Standard radius-based brush",
-                        "  §8- Connected Box: Cuboid around connected blocks",
-                        "  §8- Connected Exact: Pixel-perfect connectivity");
+                .name(WidgetControls.ITEM_NAME)
+                .lore(WidgetControls.widgetLore(GuiWidgetText.selectionName(statusText),
+                        GuiWidgetText.SELECTION_LORE));
 
         if (glow) builder.glow();
 
@@ -52,11 +51,11 @@ public class WidgetSelection {
                 state.setFloodFillEnabled(false);
                 state.setExactSelection(false);
             }
-            callback.onToggle();
+            callback.run();
         }));
     }
 
-    public static void drawIgnoreListWidget(OrionMenuHolder holder, int slot, IgnoreListable state, CommonGuiConfig config,
+    public static void drawIgnoreListWidget(OrionMenuHolder holder, int slot, IgnoreListable state,
                                             boolean hasIgnore, java.util.List<String> baseLore,
                                             java.util.function.Consumer<Material> onAddMaterial,
                                             Runnable onClear, Runnable onOpenEditor) {
@@ -67,35 +66,35 @@ public class WidgetSelection {
 
         String name;
         if (useTarget) {
-            name = "§eFilter: §bTarget Block";
+            name = GuiWidgetText.filterName(GuiWidgetText.FILTER_TARGET);
         } else if (whitelistMode) {
-            name = "§eFilter: §aInclude List";
+            name = GuiWidgetText.filterName(GuiWidgetText.FILTER_INCLUDE);
         } else {
-            name = "§eFilter: §cExclude List";
+            name = GuiWidgetText.filterName(GuiWidgetText.FILTER_EXCLUDE);
         }
 
         // [FIX] Собираем весь лор в один список, чтобы ничего не перезаписалось
         java.util.List<String> finalLore = new java.util.ArrayList<>();
 
         if (useTarget) {
-            finalLore.add("  §7Ignores the list and strictly");
-            finalLore.add("  §7flows only through the block");
-            finalLore.add("  §7you initially clicked on.");
+            finalLore.addAll(GuiWidgetText.TARGET_FILTER_LORE);
         } else {
             finalLore.addAll(baseLore);
         }
 
-        finalLore.add(" ");
-        finalLore.add("  §fLMB §7- Open Setup Menu");
+        finalLore.add(null);
+        finalLore.add(GuiWidgetText.IGNORE_HINT_OPEN);
 
         if (!useTarget) {
-            finalLore.add("  §fClick with Block §7- Quick Add");
+            finalLore.add(GuiWidgetText.IGNORE_HINT_ADD);
             if (hasIgnore) {
-                finalLore.add("  §fRMB §7- Quick Clear");
+                finalLore.add(GuiWidgetText.IGNORE_HINT_CLEAR);
             }
         }
 
-        var builder = new ItemBuilder(icon).name(name).lore(finalLore);
+        var builder = new ItemBuilder(icon)
+                .name(WidgetControls.ITEM_NAME)
+                .lore(WidgetControls.widgetLore(name, finalLore));
 
         if (hasIgnore || whitelistMode || useTarget) builder.glow();
 

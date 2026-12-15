@@ -5,9 +5,9 @@ import com.almarel.orion.brush.data.capabilities.*;
 import com.almarel.orion.brush.data.enums.BrushRotationMode;
 import com.almarel.orion.brush.fawe.FaweIntegrationService;
 import com.almarel.orion.brush.services.BrushRotationService;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.message.MessageManager;
 import com.almarel.orion.framework.message.OrionMessage;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -23,7 +23,6 @@ public class UniversalBrushController {
     private final Player player;
     private final FaweIntegrationService faweService;
     private final GuiMaterialListMenu maskMenu;
-    private final CommonGuiConfig commonGuiConfig;
     private final MessageManager messageManager;
     private final Runnable refreshCallback;
     private final BrushRotationService brushRotationService;
@@ -34,7 +33,6 @@ public class UniversalBrushController {
     public UniversalBrushController(BrushState state, Player player,
                                     FaweIntegrationService faweService,
                                     GuiMaterialListMenu maskMenu,
-                                    CommonGuiConfig commonGuiConfig,
                                     MessageManager messageManager,
                                     Runnable refreshCallback,
                                     BrushRotationService brushRotationService) {
@@ -42,19 +40,19 @@ public class UniversalBrushController {
         this.player = player;
         this.faweService = faweService;
         this.maskMenu = maskMenu;
-        this.commonGuiConfig = commonGuiConfig;
         this.messageManager = messageManager;
         this.refreshCallback = refreshCallback;
         this.brushRotationService = brushRotationService;
     }
 
     /**
-     * Создает заголовок меню в стиле "Brush NAME Editor".
+     * Заголовок редактора списка. Возвращается <b>сырой</b> текст:
+     * {@code Bukkit.createInventory} с {@code String}-заголовком парсит legacy-коды, а hex
+     * {@code §x§F§F…} в нём не читается — заголовок приезжал в игру мусором. Тона редактора
+     * в заголовке не нужны: он и так отделён двоеточием.
      */
     private String buildBreadcrumbTitle(String editorName) {
-        String brushName = state.getGuiIdentifier();
-        // [FIX] Возвращаем слово Brush для консистентности (убираем стрелочку для экономии места)
-        return "§9Brush §a" + brushName + " §e" + editorName;
+        return BrushSettingsText.breadcrumbPlain(state, editorName);
     }
 
     private boolean isStringAtLimit(String current, int limit) {
@@ -87,26 +85,64 @@ public class UniversalBrushController {
     }
 
     // --- PATTERN ---
-    public void onPatternAction(InventoryClickEvent event) {
-        if (!(state instanceof Patternable p)) return;
-        handleStringListAction(event, p.getPattern(), LIMIT_STANDARD, commonGuiConfig.editors().getPattern(), this::setPattern);
-        if (event.isRightClick()) setPattern("stone");
+    public void onPatternAction(InventoryClickEvent event, String key) {
+        if (!(state instanceof Patternable patterned)) return;
+        var definition = patterned.getPatternSchema().slot(key);
+        if (event.isRightClick()) {
+            updatePattern(key, definition.defaultExpression(), true);
+            return;
+        }
+        String current = patterned.getPattern(key);
+        ItemStack cursor = event.getCursor();
+        if (event.getClick() == org.bukkit.event.inventory.ClickType.MIDDLE) {
+            maskMenu.openPattern(player, buildBreadcrumbTitle(definition.role()), current, LIMIT_STANDARD,
+                    expression -> setPattern(key, expression), refreshCallback);
+        } else if (event.isLeftClick() && cursor != null && cursor.getType().isBlock() && !cursor.getType().isAir()) {
+            // An arbitrary FAWE expression is not CSV. Only split plain material lists.
+            if (!PatternMaterialList.isEditable(current)) {
+                messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
+                return;
+            }
+            var entries = PatternMaterialList.elements(current);
+            String material = cursor.getType().name().toLowerCase(java.util.Locale.ROOT);
+            if (entries.contains(material)) return;
+            if (entries.size() >= LIMIT_STANDARD) {
+                messageManager.send(player, OrionMessage.GUI_LIMIT_REACHED);
+                return;
+            }
+            entries.add(material);
+            setPattern(key, String.join(",", entries));
+        }
     }
 
-    private void setPattern(String pattern) {
-        if (!(state instanceof Patternable p)) return;
-        p.setPattern(pattern);
-        if (!state.needsRecreationOnDesync()) {
-            boolean success = faweService.setBrushPattern(player, state.getTool(), pattern);
-            if (!success) messageManager.sendMessage(player, "gui.error.invalid-syntax");
+    private void setPattern(String key, String expression) {
+        updatePattern(key, expression, false);
+    }
+
+    private void updatePattern(String key, String expression, boolean reset) {
+        if (!(state instanceof Patternable patterned)) return;
+        final String normalized;
+        try {
+            normalized = patterned.getPatternSchema().slot(key).normalize(expression);
+        } catch (IllegalArgumentException invalid) {
+            messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
+            return;
         }
+        // Parse/apply native fill before changing the DTO; failure must not save invalid syntax.
+        if (key.equals(patterned.getPatternSchema().nativeFillKey()) && !state.needsRecreationOnDesync()
+                && !faweService.setBrushPattern(player, state.getTool(), normalized)) {
+            messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
+            return;
+        }
+        if (reset) patterned.resetPattern(key);
+        else patterned.setPattern(key, normalized);
         refreshCallback.run();
     }
 
     // --- MASK ---
     public void onMaskAction(InventoryClickEvent event) {
         if (!(state instanceof Maskable m)) return;
-        handleStringListAction(event, m.getMask(), LIMIT_STANDARD, commonGuiConfig.editors().getMask(), this::setMask);
+        handleStringListAction(event, m.getMask(), LIMIT_STANDARD, GuiWidgetText.EDITOR_MASK, this::setMask);
         if (event.isRightClick()) setMask(null);
     }
 
@@ -115,7 +151,7 @@ public class UniversalBrushController {
         m.setMask(mask);
         if (!state.needsRecreationOnDesync()) {
             boolean success = faweService.setBrushMask(player, state.getTool(), mask);
-            if (!success) messageManager.sendMessage(player, "gui.error.invalid-syntax");
+            if (!success) messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
         }
         refreshCallback.run();
     }
@@ -123,7 +159,7 @@ public class UniversalBrushController {
     // --- SOURCE MASK ---
     public void onSourceMaskAction(InventoryClickEvent event) {
         if (!(state instanceof SourceMaskable sm)) return;
-        handleStringListAction(event, sm.getSourceMask(), LIMIT_STANDARD, commonGuiConfig.editors().getSourceMask(), this::setSourceMask);
+        handleStringListAction(event, sm.getSourceMask(), LIMIT_STANDARD, GuiWidgetText.EDITOR_SOURCE_MASK, this::setSourceMask);
         if (event.isRightClick()) setSourceMask(null);
     }
 
@@ -132,9 +168,39 @@ public class UniversalBrushController {
         sm.setSourceMask(sourceMask);
         if (!state.needsRecreationOnDesync()) {
             boolean success = faweService.setSourceMask(player, state.getTool(), sourceMask);
-            if (!success) messageManager.sendMessage(player, "gui.error.invalid-syntax");
+            if (!success) messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
         }
         refreshCallback.run();
+    }
+
+    public void onWidthReset() {
+        if (state instanceof Widthable width) { width.resetWidth(); refreshCallback.run(); }
+    }
+    public void onWidthChange(double value) {
+        if (state instanceof Widthable s && Double.isFinite(value)) {
+            s.setWidth(Math.max(1, Math.min(128, value))); refreshCallback.run();
+        }
+    }
+    public void onDepthPercentChange(double value) {
+        if (state instanceof DepthPercentable s && Double.isFinite(value)) {
+            s.setDepthPercent(Math.max(0.1, Math.min(12800, value))); refreshCallback.run();
+        }
+    }
+    public void onSagPercentChange(double value) {
+        if (state instanceof Sagable s && Double.isFinite(value)) {
+            s.setSagPercent(Math.max(-s.getMaxSagPercent(), Math.min(s.getMaxSagPercent(), value))); refreshCallback.run();
+        }
+    }
+
+    public void onStemLengthChange(int value) {
+        if (state instanceof StemLengthable s) {
+            s.setStemLength(Math.max(0, Math.min(128, value))); refreshCallback.run();
+        }
+    }
+    public void onLianaCountChange(int value) {
+        if (state instanceof LianaCountable s) {
+            s.setLianaCount(Math.max(1, Math.min(8, value))); refreshCallback.run();
+        }
     }
 
     // --- NUMERIC VALUES ---

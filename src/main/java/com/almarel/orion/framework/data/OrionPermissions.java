@@ -68,18 +68,24 @@ public final class OrionPermissions {
      * @category BASIC (Performance — O(1) lookup + единичный event handler, без растущих структур;
      * Blast Radius: Self — чисто информационный action bar) */
 
-    /** Каталог блоков по ID (/1b1v blockid) — give-инструмент, клик выдаёт стак 64 бесплатно.
+    /** Каталог блоков по ID (//id, /1b1v id) — give-инструмент, клик выдаёт стак 64 бесплатно.
      * Рассчитан на creative/build-сервера (на survival — economy-bypass).
      * @category BASIC (Performance — O(1) чтение готового кэша; тяжёлое построение кэша асинхронно
      * и однократно при старте, не зависит от количества игроков с правом) */
 
     // --- BRUSH (Кисти) ---
 
+    /** Кисть моста; независимо от права региональной команды.
+     * @category INTERMEDIATE (curve generation) */
+
+    /** Кисть лиан; независимо от права региональной команды.
+     * @category INTERMEDIATE (bounded async curve generation) */
+
+    /** Ribbon brush, independent of the regional command.
+     * @category INTERMEDIATE (curve generation) */
+
     /** Кисть сглаживания рельефа.
      * @category INTERMEDIATE (async blur) */
-
-    /** Кисть копирования-вставки (/br cp).
-     * @category INTERMEDIATE (RAM — Copy-on-Write detachment per transform) */
 
     /** Инструмент выделения области для копирования (/br copy).
      * @category INTERMEDIATE (flood-scan объёма) */
@@ -258,12 +264,30 @@ public final class OrionPermissions {
     /** Право FAWE на SurfaceSphereBrush (FAWE-специфичная кисть). */
     public static final String FAWE_BRUSH_SURFACE = "worldedit.brush.surface";
 
+    /** Право FAWE на ScatterBrush (//brush scatter, FAWE-специфичная кисть). */
+    public static final String FAWE_BRUSH_SCATTER = "worldedit.brush.scatter";
+
+    /** Право FAWE на SplatterBrush (//brush splatter, FAWE-специфичная кисть). */
+    public static final String FAWE_BRUSH_SPLATTER = "worldedit.brush.splatter";
+
+    /**
+     * Право FAWE на CopyPastaBrush (//brush copypaste|cp|copypasta). Единый гейт кисти
+     * копирования-вставки на обоих билдах: в Lite кисть — нативная FAWE (перехват
+     * CopyPastaBrushProcessor), в Pro — собственная CopyPaste 1b1v. Своя нода
+     * 1b1v.brush.copypaste удалена без обратной совместимости (ADR-0030). ВНИМАНИЕ:
+     * нода "copy", а не "copypaste" — так зашито в самом FAWE (BrushCommands.copy).
+     */
+    public static final String FAWE_BRUSH_COPY = "worldedit.brush.copy";
+
     /**
      * Нативное право FAWE на //smooth. Orion замещает команду, проверяет ТУ ЖЕ ноду
      * (подсветка = исполнение). Прокси в #smooth (PATTERN_SMOOTH), тот же тир (advanced).
      * Также требует worldedit.region.replace. БЕЗ top-level в plugin.yml.
      * Вырезано в Lite (там //smooth нативный).
      */
+
+    /** FAWE-compatible permission for Orion's selection-bounded region scale command. */
+    public static final String FAWE_REGION_SCALE = "worldedit.region.scale";
 
     // --- CLIPBOARD (Буферы и Лимиты) ---
 
@@ -333,6 +357,10 @@ public final class OrionPermissions {
      * @category BASIC (O(1) per-block SDF-проверка; governed worldedit.limit) */
     public static final String REGION_POLYGON = "1b1v.region.polygon";
 
+    /** Команда //skyisland.
+     * @category BASIC (O(1) per-block expression check; governed worldedit.limit) */
+    public static final String REGION_SKYISLAND = "1b1v.region.skyisland";
+
     /** Команда //centerver.
      * @category BASIC (O(1) per-block write, без auxiliary-структур; не верифицировано чтением
      * CenterVerticalGenerationService) */
@@ -388,7 +416,7 @@ public final class OrionPermissions {
      * 40_000_000 вокселей, см. ADL №8; параллельный multi-threaded blur) */
 
     /** Паттерн #stair.
-     * @category BASIC (фиксированный O(27) обход соседей 3x3x3, без аллокаций сверх стека) */
+     * @category BASIC (O(48) чтений на позицию у полного куба; решение позиционное, без регионального снимка) */
 
     /** Паттерн #flowers.
      * @category BASIC (O(1) per-block noise sampling) */
@@ -409,6 +437,7 @@ public final class OrionPermissions {
 
     /** Маска #road.
      * @category INTERMEDIATE [идентичная структура с MASK_AROUND (BitSet + RichParser)] */
+    public static final String MASK_ROAD = "1b1v.mask.road";
 
     // --- MACROS ---
 
@@ -430,7 +459,7 @@ public final class OrionPermissions {
 
     /** Команда /speed — кастомная замена Essentials speed с приоритетным перехватом
      * (есть право → выполняет Orion, нет права → событие не отменяется, фоллбэк в Essentials).
-     * @category TODO */
+     * @category BASIC (Blast Radius: Self; нагрузка Dynamic Speed на live-сервере не измерялась) */
 
     // --- Recolor System
     /** Recolor-инструмент: детерминированная shape-aware перекраска готовых построек
@@ -438,5 +467,4 @@ public final class OrionPermissions {
      * @category MAPPING (Performance — построение маппинга происходит один раз на вызов
      * команды, стоимость пропорциональна числу уникальных пар, не размеру региона;
      * применение к региону — то же API, что у /set) */
-    public static final String RECOLOR_USE = "1b1v.recolor.use";
 }

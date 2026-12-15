@@ -26,7 +26,12 @@ public final class NotificationButtons {
     }
 
     public static Component commandButton(String label, NamedTextColor color, String command, String hoverText) {
-        return Component.text(label, color)
+        return commandButton(Component.text(label, color), command, hoverText);
+    }
+
+    /** Applies the standard command and hover behavior to a styled button label. */
+    public static Component commandButton(Component label, String command, String hoverText) {
+        return label
                 .clickEvent(ClickEvent.runCommand(command))
                 .hoverEvent(HoverEvent.showText(Component.text(hoverText, NamedTextColor.WHITE)));
     }

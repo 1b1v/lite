@@ -14,13 +14,11 @@ public final class GuiLayout {
 
     // --- Навигационная панель (Нижняя строка) ---
     public static final int NAV_BAR_START = 45;
-    public static final int NAV_BAR_END = 53;
 
-    // Основные слоты навигации
-    public static final int SLOT_NAV_PREV = 48;   // Левая кнопка (обычно Пагинация или Буфер)
-    public static final int SLOT_NAV_CENTER = 49; // Центральная кнопка (Назад / Переключение контекста)
-    public static final int SLOT_NAV_NEXT = 50;   // Правая кнопка (обычно Пагинация)
-    public static final int SLOT_MACROS = 52;     // Слот для макросов
+    // Основные слоты навигации: левая кнопка — буфер, центральная — кисти, правая — команды.
+    public static final int SLOT_NAV_PREV = 48;
+    public static final int SLOT_NAV_CENTER = 49;
+    public static final int SLOT_NAV_NEXT = 50;
 
     // --- Боковые Табы (Правая колонка) ---
     // Используем слоты 17, 26, 35 (последние слоты 2, 3 и 4 строки)

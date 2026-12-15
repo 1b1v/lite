@@ -11,7 +11,7 @@ import com.almarel.orion.framework.data.OrionPermissions;
 import com.almarel.orion.framework.gui.interaction.DoubleClickDetector;
 import com.almarel.orion.framework.gui.interaction.GuiSwapService;
 import com.almarel.orion.framework.gui.session.GuiSession;
-import com.almarel.orion.player.inventory.PlayerHotbarSlotAllocator;
+import com.almarel.orion.brush.services.PlayerHotbarSlotAllocator;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;

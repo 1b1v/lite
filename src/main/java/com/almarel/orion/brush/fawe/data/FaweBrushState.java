@@ -1,14 +1,15 @@
 package com.almarel.orion.brush.fawe.data;
 
+import com.almarel.orion.brush.data.pattern.BrushPatterns;
+import com.almarel.orion.brush.data.pattern.PatternSchema;
+
 import com.almarel.orion.brush.data.BaseBrushState;
 import com.almarel.orion.brush.data.capabilities.*;
 import com.almarel.orion.brush.data.enums.BrushProvider;
 import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.data.enums.ScrollAction;
-import com.almarel.orion.brush.data.presentation.TitledBrush;
 import com.almarel.orion.brush.fawe.util.BrushFormatter;
 import com.almarel.orion.brush.presentation.parsing.FaweCommandBuilder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.Material;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -22,7 +23,7 @@ import java.util.*;
 @Getter
 @Setter
 @NoArgsConstructor
-public class FaweBrushState extends BaseBrushState implements TitledBrush, Sizeable, Patternable, Maskable, SourceMaskable,
+public class FaweBrushState extends BaseBrushState implements Sizeable, Patternable, Maskable, SourceMaskable,
         Rangeable, ScrollActionable {
 
     public BrushProvider provider = BrushProvider.FAWE;
@@ -35,7 +36,8 @@ public class FaweBrushState extends BaseBrushState implements TitledBrush, Sizea
 
     public String faweBrushName = "unknown";
     public double size = 5;
-    public String pattern;
+    @Setter(lombok.AccessLevel.NONE)
+    private BrushPatterns patterns = new BrushPatterns();
     public String mask;
     public String sourceMask;
     public int range = -1;
@@ -71,14 +73,16 @@ public class FaweBrushState extends BaseBrushState implements TitledBrush, Sizea
                 .build();
     }
 
-    @Override
-    public OrionBrushType getBrushType() {
-        return OrionBrushType.FAWE;
+    @Override public PatternSchema getPatternSchema() {
+        // Native brushes consuming fill must never receive null after a GUI reset.
+        // Copypaste is different: no override means use the clipboard's own blocks.
+        return "copypaste".equals(faweBrushName) || "cp".equals(faweBrushName) || "copypasta".equals(faweBrushName)
+                ? PatternSchema.OPTIONAL_SINGLE : PatternSchema.SINGLE;
     }
 
     @Override
-    public String getMenuTitle(ConfigurationGuiStore configStore) {
-        return configStore.getCommon().tabs().getTitleSettings();
+    public OrionBrushType getBrushType() {
+        return OrionBrushType.FAWE;
     }
 
     public boolean isStateDesynced() {

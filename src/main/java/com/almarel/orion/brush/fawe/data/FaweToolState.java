@@ -1,13 +1,10 @@
 package com.almarel.orion.brush.fawe.data;
 
 import com.almarel.orion.brush.data.BaseBrushState;
-import com.almarel.orion.brush.data.presentation.Headerable;
-import com.almarel.orion.brush.data.presentation.TitledBrush;
 import com.almarel.orion.brush.data.enums.BrushProvider;
 import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.fawe.util.BrushFormatter;
 import com.almarel.orion.brush.presentation.parsing.FaweCommandBuilder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.Material;
 
 import lombok.Getter;
@@ -17,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @Setter
 @NoArgsConstructor
-public class FaweToolState extends BaseBrushState implements TitledBrush, Headerable {
+public class FaweToolState extends BaseBrushState {
 
     private BrushProvider provider = BrushProvider.FAWE;
     private String toolType = "unknown";
@@ -63,22 +60,29 @@ public class FaweToolState extends BaseBrushState implements TitledBrush, Header
         return OrionBrushType.FAWE;
     }
 
+    /**
+     * Имя инструмента без префикса и без запасного «FAWE Tool»: пустой или {@code unknown} тип
+     * даёт {@code Unknown}, остальное — капитализированный тип.
+     *
+     * <p>Раньше у одного объекта было три имени: {@code getMenuTitle} → {@code Tool Tree},
+     * {@code getGuiIdentifier} → {@code Tree} (или {@code FAWE Tool}), а окно настроек всё равно
+     * показывало {@code Brush Tree}, потому что префикс знал только первый метод.</p>
+     */
     @Override
     public String getGuiIdentifier() {
-        if (toolType == null || toolType.equalsIgnoreCase("unknown")) return "FAWE Tool";
+        return toolName();
+    }
+
+    /** Инструмент — не кисть: перед именем идёт слово {@code Tool}, а не {@code Brush}. */
+    @Override
+    public String getDisplayPrefix() {
+        return "Tool ";
+    }
+
+    private String toolName() {
+        if (toolType == null || toolType.isBlank() || toolType.equalsIgnoreCase("unknown")) {
+            return "Unknown";
+        }
         return BrushFormatter.capitalize(toolType);
-    }
-
-    @Override
-    public String getMenuTitle(ConfigurationGuiStore configStore) {
-        return configStore.getCommon().tabs().getTitleSettings();
-    }
-
-    @Override
-    public String getDisplayHeader() {
-        String toolName = (getToolType() != null && !getToolType().equals("unknown"))
-                ? BrushFormatter.capitalize(getToolType())
-                : "Unknown";
-        return org.bukkit.ChatColor.YELLOW.toString() + org.bukkit.ChatColor.BOLD + "Tool " + toolName;
     }
 }

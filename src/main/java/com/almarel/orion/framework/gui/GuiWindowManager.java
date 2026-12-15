@@ -14,11 +14,6 @@ import com.almarel.orion.framework.gui.events.OrionGuiNavigationEvent;
 import com.almarel.orion.framework.gui.session.GuiSession;
 import com.almarel.orion.framework.gui.session.GuiStateManager;
 import com.almarel.orion.framework.message.MessageManager;
-// [ORION_CUT: RecolorModule]
-import com.almarel.orion.recolor.core.RecolorSelection;
-import com.almarel.orion.recolor.core.RecolorSelectionResolver;
-import com.almarel.orion.recolor.presentation.gui.RecolorMenuView;
-// [ORION_CUT_END]
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -44,10 +39,6 @@ public class GuiWindowManager implements Listener {
     private final MessageManager messageManager;
     private final NamespacedKey actionKey;
     private final TaskRunner taskRunner;
-    // [ORION_CUT: RecolorModule]
-    private final Provider<RecolorMenuView> recolorMenuViewProvider;
-    private final RecolorSelectionResolver recolorSelectionResolver;
-    // [ORION_CUT_END]
     private final BrushSelectorSessionStore brushSelectorSessionStore;
 
 
@@ -55,10 +46,6 @@ public class GuiWindowManager implements Listener {
     public GuiWindowManager(JavaPlugin plugin,
                             BrushStateManager brushStateManager,
                             MessageManager messageManager,
-                            // [ORION_CUT: RecolorModule]
-                            Provider<RecolorMenuView> recolorMenuViewProvider,
-                            RecolorSelectionResolver recolorSelectionResolver,
-                            // [ORION_CUT_END]
                             GuiStateManager sessionManager,
                             TaskRunner taskRunner,
                             BrushSelectorSessionStore brushSelectorSessionStore) {
@@ -67,10 +54,6 @@ public class GuiWindowManager implements Listener {
         this.brushStateManager = brushStateManager;
         this.messageManager = messageManager;
         this.actionKey = new NamespacedKey(plugin, "brush_action");
-        // [ORION_CUT: RecolorModule]
-        this.recolorMenuViewProvider = recolorMenuViewProvider;
-        this.recolorSelectionResolver = recolorSelectionResolver;
-        // [ORION_CUT_END]
         this.sessionManager = sessionManager;
         this.taskRunner = taskRunner;
         this.brushSelectorSessionStore = brushSelectorSessionStore;
@@ -111,34 +94,6 @@ public class GuiWindowManager implements Listener {
         openClipboardMenu(player);
     }
 
-    // [ORION_CUT: RecolorModule]
-    public void openRecolorMenu(Player player) {
-        openRecolorMenuInternal(player, true);
-    }
-
-    private void openRecolorMenuInternal(Player player, boolean notifyOnDenial) {
-        if (!player.hasPermission(OrionPermissions.RECOLOR_USE)) {
-            if (notifyOnDenial) {
-                messageManager.sendMessage(player, "command.no-permission");
-            }
-            openBrushSelector(player);
-            return;
-        }
-
-        Optional<RecolorSelection> selectionOpt = recolorSelectionResolver.resolve(player);
-        if (selectionOpt.isEmpty()) {
-            if (notifyOnDenial) {
-                player.sendMessage("§cMake a region selection first (//pos1 and //pos2, or a wand).");
-            }
-            recolorMenuViewProvider.get().openSelectionRequired(player);
-            return;
-        }
-
-        RecolorSelection selection = selectionOpt.get();
-        sessionManager.getSession(player).setLastMenuType(MenuType.RECOLOR);
-        recolorMenuViewProvider.get().open(player, selection.world(), selection.region());
-    }
-    // [ORION_CUT_END]
 
     public void switchMenu(Player player, Consumer<Player> opener, ItemStack cursorItem) {
         boolean hasCursor = cursorItem != null && cursorItem.getType() != Material.AIR;
@@ -181,10 +136,7 @@ public class GuiWindowManager implements Listener {
     public void openLastMenu(Player player) {
         MenuType type = sessionManager.getSession(player).getLastMenuType();
         switch (type) {
-            case SETTINGS, BRUSH -> openBrushSettings(player);
-            // [ORION_CUT: RecolorModule]
-            case RECOLOR -> openRecolorMenuInternal(player, false);
-            // [ORION_CUT_END]
+            case SETTINGS -> openBrushSettings(player);
             default -> openBrushSelector(player);
         }
     }

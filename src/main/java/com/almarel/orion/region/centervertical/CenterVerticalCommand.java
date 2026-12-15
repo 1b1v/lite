@@ -81,7 +81,7 @@ public class CenterVerticalCommand extends AbstractCommand {
 
         var weCtx = sessionResolver.resolve(player);
         if (weCtx.isEmpty()) {
-            player.sendMessage("§c[1b1v] No active WorldEdit session.");
+            messageManager.sendChat(player, "§cNo active WorldEdit session.");
             return true;
         }
         var ctx = weCtx.get();
@@ -91,7 +91,7 @@ public class CenterVerticalCommand extends AbstractCommand {
             RegionParser.CenterVerticalSettings settings = argsParser.parseCenterVertical(player, args);
             applyGeneration(player, ctx, region, settings);
         } catch (IncompleteRegionException e) {
-            player.sendMessage("§c[1b1v] First, select a region (cuboid).");
+            messageManager.sendChat(player, "§cFirst, select a region (cuboid).");
         } catch (CommandException e) {
             handleError(player, e);
         }

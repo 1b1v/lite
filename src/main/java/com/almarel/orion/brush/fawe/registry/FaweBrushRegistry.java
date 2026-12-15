@@ -68,6 +68,9 @@ public class FaweBrushRegistry {
         safeRegisterBrush(injector, CircleBrushProcessor.class, "circle");
         safeRegisterBrush(injector, LineBrushProcessor.class, "line", "l");
         safeRegisterBrush(injector, SplineBrushProcessor.class, "spline", "spl", "curve");
+        safeRegisterBrush(injector, ScatterBrushProcessor.class, "scatter");
+        safeRegisterBrush(injector, SplatterBrushProcessor.class, "splatter");
+        safeRegisterBrush(injector, CopyPastaBrushProcessor.class, "copypaste", "cp", "copypasta");
     }
 
     private void registerArceonBrushes(Injector injector) {

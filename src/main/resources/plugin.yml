@@ -43,22 +43,27 @@ permissions:
       1b1v.generation.platform: true
       1b1v.region.frame: true
       1b1v.region.polygon: true
+      1b1v.region.skyisland: true
       1b1v.generation.onion: true
   1b1v.intermediate:
     description: "Access Tier 2 (Intermediate). Includes Tier 1 + all Intermediate-category permissions (brushes, curves, macros)."
     default: false
     children:
       1b1v.basic: true
+      worldedit.brush.copy: true   # Кисть копирования-вставки (/br cp): в Lite — нативная FAWE, в Pro — CopyPaste 1b1v (ADR-0030). Чужая нода, Orion переписывает команду сам (ADR №7).
       1b1v.brush.plump: true
       1b1v.brush.crystal: true
       1b1v.curve.liana: true
       1b1v.pattern.grass: true
       1b1v.mask.around: true
+      1b1v.mask.road: true
   1b1v.advanced:
     description: "Access Tier 3 (Advanced). Includes Tier 2 + all Advanced-category permissions (unlimited quotas, imports, heavy patterns)."
     default: false
     children:
       1b1v.intermediate: true
+      worldedit.region.scale: true    # FAWE-нода для регионального масштабирования
+      # --- FAWE Clipboard Bridge (advanced tier; D5) ---
   1b1v.admin:
     description: "Access Tier 4 (admin). Includes Tier 3 + server-wide administrative controls (global presets, plugin admin). Intended for server admin, not regular players."
     default: false
@@ -87,6 +92,9 @@ permissions:
   1b1v.region.polygon:
     description: "Allows using the //polygon region command."
 
+  1b1v.region.skyisland:
+    description: "Allows using the //skyisland region command."
+
   1b1v.region.centervertical:
     description: "Allows using the //centerver region command."
 
@@ -113,3 +121,7 @@ permissions:
   1b1v.mask.around:
     description: "Allows using the #around mask."
 
+  1b1v.mask.road:
+    description: "Allows using the #road mask."
+
+  # --- Macro Permissions ---

@@ -1,5 +1,6 @@
 package com.almarel.orion.brush.custom.plump;
 
+import com.almarel.orion.brush.data.pattern.PatternSchema;
 import com.almarel.orion.brush.custom.plump.data.PlumpBrushState;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.function.pattern.Pattern;
@@ -60,7 +61,7 @@ public class PlumpBrushHandler extends BaseBrushHandler {
         if (!(stateManager.resolveActiveState(player, tool) instanceof PlumpBrushState st)) return;
         if (!checkPermission(player, OrionPermissions.BRUSH_PLUMP_USE)) return;
 
-        String originalPattern = st.pattern;
+        String originalPattern = st.getPattern(PatternSchema.MAIN);
         double originalSize = st.size;
 
         try {
@@ -75,7 +76,7 @@ public class PlumpBrushHandler extends BaseBrushHandler {
             plugin.getLogger().severe("Error: " + e.getMessage());
         } finally {
             st.size = originalSize;
-            st.pattern = originalPattern;
+            st.setPattern(PatternSchema.MAIN, originalPattern);
         }
     }
 }

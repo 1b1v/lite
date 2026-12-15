@@ -1,6 +1,8 @@
 package com.almarel.orion.curve;
 
 import com.almarel.orion.curve.liana.LianaGenerationService;
+import com.almarel.orion.curve.path.SupportedCurvePath;
+import com.almarel.orion.curve.path.ParabolicSupportPath;
 import com.google.inject.AbstractModule;
 import com.google.inject.Scopes;
 import com.google.inject.multibindings.Multibinder;
@@ -15,6 +17,8 @@ public class CurveModule extends AbstractModule {
 
         // Рендереры и утилиты кривых
         bind(CurvePathService.class).in(Scopes.SINGLETON);
+        bind(SupportedCurvePath.class)
+                .to(ParabolicSupportPath.class);
 
         Multibinder<AbstractCommand> commandBinder = Multibinder.newSetBinder(binder(), AbstractCommand.class);
         commandBinder.addBinding().to(LianaCommand.class);

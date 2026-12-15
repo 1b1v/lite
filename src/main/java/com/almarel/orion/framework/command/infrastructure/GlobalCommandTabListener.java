@@ -101,9 +101,10 @@ public class GlobalCommandTabListener implements Listener {
     private void handleFaweCommand(AsyncTabCompleteEvent event, Player player, TabCommandContext ctx) {
         String pistonCmd = CommandLineFormat.formatForPiston(ctx.effectiveLabel());
 
-        List<String> finalSuggestions = faweSuggestionProvider.getGlobalFaweSuggestions(player, pistonCmd, ctx.args());
+        List<String> finalSuggestions = new java.util.ArrayList<>(
+                faweSuggestionProvider.getGlobalFaweSuggestions(player, pistonCmd, ctx.args()));
 
-        if (finalSuggestions != null && !finalSuggestions.isEmpty()) {
+        if (!finalSuggestions.isEmpty()) {
             event.setHandled(true);
             for (String s : finalSuggestions) {
                 event.completions().add(AsyncTabCompleteEvent.Completion.completion(s));

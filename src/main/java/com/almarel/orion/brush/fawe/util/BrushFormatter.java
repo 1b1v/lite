@@ -42,22 +42,6 @@ public final class BrushFormatter {
     }
 
     /**
-     * Резолвит отображаемое имя кисти для заголовка карточки в GUI-селекторе.
-     * Вынесено из FaweConstructBrushState/ArceonConstructBrushState (было дублировано дословно).
-     */
-    public static String resolveHeaderBrushName(com.almarel.orion.brush.data.enums.OrionBrushType brushType,
-                                                String rawBrushName,
-                                                String[] commandArgs) {
-        if (brushType != null && !brushType.name().equalsIgnoreCase("unknown")) {
-            return capitalize(rawBrushName);
-        }
-        if (commandArgs != null && commandArgs.length > 0) {
-            return capitalize(commandArgs[0]);
-        }
-        return "Unknown";
-    }
-
-    /**
      * Formats a WorldEdit Pattern into a human-readable string.
      * Coordinates specific formatting strategies based on the pattern type.
      *

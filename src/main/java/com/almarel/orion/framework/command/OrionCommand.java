@@ -26,8 +26,10 @@ public class OrionCommand implements CommandExecutor, TabCompleter {
     private final Map<String, OrionSubCommand> subCommandMap = new HashMap<>();
     private final Set<OrionSubCommand> uniqueSubCommands = new HashSet<>();
 
-    private static final String MSG_PLAYER_ONLY = "command.player-only";
-    private static final String MSG_NO_PERMISSION = "command.no-permission";
+    // Оба ключа берутся из OrionMessage, а не литералами: литерал `command.player-only` не был
+    // объявлен в lang/chat.yml, и из консоли игрок видел «Message not found» (issue #9).
+    private static final OrionMessage MSG_PLAYER_ONLY = OrionMessage.CMD_ONLY_PLAYERS;
+    private static final OrionMessage MSG_NO_PERMISSION = OrionMessage.CMD_NO_PERM;
 
     @Inject
     public OrionCommand(MessageManager messageManager,
@@ -54,7 +56,7 @@ public class OrionCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (!hasBasicAccess(sender)) {
-            messageManager.sendMessage(sender, MSG_NO_PERMISSION);
+            messageManager.send(sender, MSG_NO_PERMISSION);
             return true;
         }
 
@@ -77,7 +79,7 @@ public class OrionCommand implements CommandExecutor, TabCompleter {
 
     private boolean handleDefaultAction(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            messageManager.sendMessage(sender, MSG_PLAYER_ONLY);
+            messageManager.send(sender, MSG_PLAYER_ONLY);
             return true;
         }
 
@@ -97,7 +99,7 @@ public class OrionCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!hasSubCommandAccess(sender, subCmd)) {
-            messageManager.sendMessage(sender, MSG_NO_PERMISSION);
+            messageManager.send(sender, MSG_NO_PERMISSION);
             return true;
         }
 
@@ -160,6 +162,7 @@ public class OrionCommand implements CommandExecutor, TabCompleter {
 
         messageManager.sendMessage(player, "command.help.brush");
         messageManager.sendMessage(player, "command.help.brushes");
+
 
     }
 }

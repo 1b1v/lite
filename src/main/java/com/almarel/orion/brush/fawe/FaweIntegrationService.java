@@ -10,9 +10,7 @@ import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.fawe.receipt.InjectedToolReceiptRegistry;
 import com.almarel.orion.brush.fawe.receipt.SlotVerdict;
 import com.almarel.orion.brush.fawe.data.ArceonBrushState;
-import com.almarel.orion.brush.fawe.data.ArceonConstructBrushState;
 import com.almarel.orion.brush.fawe.data.FaweBrushState;
-import com.almarel.orion.brush.fawe.data.FaweConstructBrushState;
 import com.almarel.orion.brush.fawe.data.FaweToolState;
 import com.almarel.orion.brush.fawe.registry.FaweBrushRegistry;
 import com.almarel.orion.brush.BrushManager;
@@ -87,15 +85,9 @@ public class FaweIntegrationService {
     }
 
     private String extractCommandString(BrushState state) {
-        // [ORION_CUT: FaweConstructBrushState]
-        if (state instanceof FaweConstructBrushState fs) return fs.getFullCommandString();
-        // [ORION_CUT_END]
 
         if (state instanceof FaweBrushState fs) return fs.getFullCommandString();
 
-        // [ORION_CUT: ArceonConstructBrushState]
-        if (state instanceof ArceonConstructBrushState as) return as.getFullCommandString();
-        // [ORION_CUT_END]
 
         if (state instanceof ArceonBrushState as) return as.getFullCommandString();
         if (state instanceof FaweToolState ts) return ts.getFullCommandString();
@@ -145,8 +137,8 @@ public class FaweIntegrationService {
         return sessionGateway.getBrushSize(player, toolMaterial);
     }
 
-    public void setBrushSize(Player player, Material toolMaterial, int size) {
-        sessionGateway.setBrushSize(player, toolMaterial, size);
+    public boolean setBrushSize(Player player, Material toolMaterial, int size) {
+        return sessionGateway.setBrushSize(player, toolMaterial, size);
     }
 
     public int getBrushRange(Player player, Material toolMaterial) { // no usage

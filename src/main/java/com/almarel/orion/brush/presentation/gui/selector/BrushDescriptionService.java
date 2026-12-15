@@ -1,7 +1,12 @@
 package com.almarel.orion.brush.presentation.gui.selector;
 
 import com.google.inject.Inject;
+import com.almarel.orion.brush.curve.CurveDraftStore;
+import com.almarel.orion.brush.curve.CurveDraftOwner;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
+import org.bukkit.entity.Player;
 import com.almarel.orion.brush.data.BrushState;
+import com.almarel.orion.brush.presentation.gui.settings.BrushSettingsText;
 import com.almarel.orion.brush.data.capabilities.Anchorable;
 import com.almarel.orion.brush.data.capabilities.Constructable;
 import com.almarel.orion.brush.data.presentation.Formulaable;
@@ -11,14 +16,18 @@ import com.almarel.orion.brush.data.capabilities.Patternable;
 import com.almarel.orion.brush.data.capabilities.Rangeable;
 import com.almarel.orion.brush.data.capabilities.Sizeable;
 import com.almarel.orion.brush.fawe.util.BrushFormatter;
-import com.almarel.orion.framework.gui.configurationlegacy.BrushListGuiConfig;
 import com.almarel.orion.framework.gui.configurationlegacy.Palette;
-import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
+/**
+ * Формирует строки описания кисти для карточки Brush List по capability-интерфейсам.
+ *
+ * <p>Статичный текст берётся из {@link BrushListText} (ADR-0028), цвета — {@link Palette}:
+ * ключ строки серый, значение белое, источники формулы — свои тона.</p>
+ */
 public class BrushDescriptionService {
 
     private static final double DEFAULT_RANGE_DISTANCE = 200.0;
@@ -28,14 +37,33 @@ public class BrushDescriptionService {
     private static final Pattern PATTERN_GENERATORS = Pattern.compile("\\b(perlin|voronoi|ridgedMulti)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern PATTERN_MATH = Pattern.compile("\\b(rotate|gmegabuf|sin|cos|tan|abs|max|min|sqrt|pow|floor|ceil|round)\\b", Pattern.CASE_INSENSITIVE);
 
-    private final BrushListGuiConfig brushListGuiConfig;
+    private final CurveDraftStore curveDrafts;
 
     @Inject
-    public BrushDescriptionService(BrushListGuiConfig brushListGuiConfig) {
-        this.brushListGuiConfig = brushListGuiConfig;
+    public BrushDescriptionService(CurveDraftStore curveDrafts) {
+        this.curveDrafts = curveDrafts;
     }
 
-    public List<String> getParameters(BrushState state, Player player, boolean isExpanded) {
+    /** Runtime diagnostics belong to the information icon, not to settings buttons or DTOs. */
+    public List<String> getRuntimeParameters(Player player, BrushState state) {
+        if (state instanceof CurveDraftOwner) {
+            var draft = curveDrafts.get(player, state);
+            return GuiWidgetText.curveDraftSummary(draft.points().size(), draft.isBuilding(), draft.selectedIndex());
+        }
+        return List.of();
+    }
+
+    /**
+     * Строки лоры описания кисти: параметры, затем функционал.
+     *
+     * <p>Параметра {@code Player} здесь больше нет: он передавался во все вызовы, но не читался
+     * ни в этом методе, ни в его помощниках. Из-за него карточка конструкта шла отдельной веткой
+     * рендерера только ради передачи {@code null} вместо игрока.</p>
+     *
+     * @param state      состояние кисти
+     * @param isExpanded раскрыта ли формула (второй абзац)
+     */
+    public List<String> getParameters(BrushState state, boolean isExpanded) {
         List<String> lore = new ArrayList<>();
 
         appendCommonParameters(lore, state);
@@ -56,14 +84,13 @@ public class BrushDescriptionService {
             return;
         }
 
-        String patternVal = patternable.getPattern();
-        if (patternVal == null || patternVal.isEmpty()) {
-            patternVal = "stone";
-        } else {
-            patternVal = BrushFormatter.cleanPatternName(patternVal);
+        var slots = patternable.getPatternSchema().slots();
+        for (int index = 0; index < slots.size(); index++) {
+            var slot = slots.get(index);
+            String expression = patternable.getPattern(slot.key());
+            lore.add(formatTech(BrushSettingsText.patternName(index)
+                    + " (" + slot.role() + ")", expression == null ? "none" : BrushFormatter.cleanPatternName(expression)));
         }
-
-        lore.add(formatTech("Pattern", patternVal));
     }
 
     private void appendSizeParameter(List<String> lore, BrushState state) {
@@ -104,12 +131,12 @@ public class BrushDescriptionService {
 
         if (state instanceof Constructable constructable && constructable.isConstructMode() && state instanceof Groupable groupable) {
             String group = (groupable.getActiveGroup() != null) ? groupable.getActiveGroup() : "None";
-            lore.add("  " + Palette.LORE_META + "Group: " + Palette.BTN_NAV + group);
+            lore.add(BrushListText.group(group));
             return;
         }
 
         if (state instanceof Anchorable anchorable && anchorable.getAnchorMode() != null) {
-            lore.add("  " + brushListGuiConfig.items().getLoreAnchor(anchorable.getAnchorMode()));
+            lore.add(BrushListText.anchor(anchorable.getAnchorMode()));
         }
     }
 
@@ -126,10 +153,10 @@ public class BrushDescriptionService {
     }
 
     private void addExpandedFormula(List<String> lore, String formula) {
-        lore.add("  " + Palette.LORE_META + "Formula:");
+        lore.add(BrushListText.formulaTitle());
         for (int i = 0; i < formula.length(); i += FORMULA_CHUNK_SIZE) {
             String part = formula.substring(i, Math.min(formula.length(), i + FORMULA_CHUNK_SIZE));
-            lore.add("    " + colorizeFormula(part));
+            lore.add(BrushListText.formulaChunk(colorizeFormula(part)));
         }
     }
 
@@ -143,7 +170,8 @@ public class BrushDescriptionService {
 
     public String colorizeFormula(String formula) {
         String res = Palette.LORE_TEXT + formula;
-        res = PATTERN_GENERATORS.matcher(res).replaceAll(Palette.BTN_NAV + "$1" + Palette.LORE_TEXT);
+        res = PATTERN_GENERATORS.matcher(res)
+                .replaceAll(Palette.color(Palette.ACCENT_CYAN) + "$1" + Palette.LORE_TEXT);
         res = PATTERN_MATH.matcher(res).replaceAll(Palette.LORE_VAL + "$1" + Palette.LORE_TEXT);
 
         return res.replace("(", Palette.LORE_META + "(" + Palette.LORE_TEXT)
@@ -151,7 +179,7 @@ public class BrushDescriptionService {
     }
 
     private String formatTech(String key, Object value) {
-        return "  " + Palette.LORE_META + key + ": " + Palette.LORE_TEXT + value;
+        return BrushListText.parameter(key, String.valueOf(value));
     }
 
     private String formatDouble(double val) {

@@ -1,6 +1,8 @@
 package com.almarel.orion.framework.di;
 
 import com.google.inject.AbstractModule;
+import com.almarel.orion.visualization.VisualizationModule;
+import com.almarel.orion.framework.loader.packet.ManagedPacketRuntime;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.sk89q.worldedit.WorldEdit;
@@ -22,8 +24,11 @@ public class OrionCoreModule extends AbstractModule {
 
     @Override
     protected void configure() {
+        install(new VisualizationModule());
+
         // Биндим инстансы ядра Bukkit
         bind(Orion.class).toInstance(plugin);
+        bind(ManagedPacketRuntime.class).toInstance(plugin.getPacketRuntime());
         bind(JavaPlugin.class).toInstance(plugin);
         bind(org.bukkit.plugin.Plugin.class).toInstance(plugin);
 

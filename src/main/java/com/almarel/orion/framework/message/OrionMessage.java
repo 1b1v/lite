@@ -6,6 +6,24 @@ package com.almarel.orion.framework.message;
  */
 public enum OrionMessage {
 
+    CURVE_PREFLIGHT_REJECTED("curve.preflight-rejected", Type.ERROR),
+    CURVE_BRUSH_PREFLIGHT_REJECTED("curve-brush.preflight-rejected", Type.ERROR),
+    CURVE_BRUSH_BUSY("curve-brush.busy", Type.INFO),
+    CURVE_BRUSH_CLEARED("curve-brush.cleared", Type.INFO),
+    CURVE_BRUSH_LAST_POINT("curve-brush.last-point", Type.INFO),
+    CURVE_BRUSH_MIN_POINTS("curve-brush.min-points", Type.INFO),
+    CURVE_BRUSH_NO_TARGET("curve-brush.no-target", Type.INFO),
+    CURVE_BRUSH_OUT_OF_RANGE("curve-brush.out-of-range", Type.INFO),
+    CURVE_BRUSH_LIMIT("curve-brush.limit", Type.INFO),
+    CURVE_BRUSH_POINT_SELECTED("curve-brush.point-selected", Type.INFO),
+    CURVE_BRUSH_POINT_DESELECTED("curve-brush.point-deselected", Type.INFO),
+    CURVE_BRUSH_POINT_MOVED("curve-brush.point-moved", Type.INFO),
+    CURVE_BRUSH_MOVE_REJECTED("curve-brush.move-rejected", Type.INFO),
+    CURVE_BRUSH_POINT_ADDED("curve-brush.point-added", Type.INFO),
+    CURVE_BRUSH_TOO_LARGE("curve-brush.too-large", Type.ERROR),
+    CURVE_BRUSH_FAILED("curve-brush.failed", Type.INFO),
+    CURVE_BRUSH_HELP("curve-brush.help", Type.INFO),
+
     // ==========================================
     // 1. GLOBAL & COMMANDS
     // ==========================================
@@ -14,6 +32,7 @@ public enum OrionMessage {
     CMD_ERROR_DYNAMIC("command.dynamic-error", Type.ERROR), // Generic error wrapper
 
     CMD_HELP_MACRO("command.help-macro", Type.RAW),
+    CMD_HELP_ID("command.help.id", Type.RAW),
 
     // Parser & Args Errors
     CMD_INVALID_ARG("command.invalid-arg", Type.ERROR),
@@ -26,6 +45,7 @@ public enum OrionMessage {
     // ==========================================
     // Basic Load/Save
     SCHEM_LOAD_SUCCESS("listener.schem.load-success", Type.SUCCESS),
+    SCHEM_LOAD_URL_SUCCESS("listener.schem.load-url-success", Type.SUCCESS),
     SCHEM_LOAD_ERROR("listener.schem.load-error", Type.ERROR),
     SCHEM_SAVE_SUCCESS("listener.schem.save-success", Type.SUCCESS),
     SCHEM_FORMAT_ERROR("listener.schem.unknown-format", Type.ERROR),
@@ -81,6 +101,9 @@ public enum OrionMessage {
     REGION_POS_SET("region.pos-set", Type.INFO),
     REGION_SEL_REQUIRED("region.selection-required", Type.ERROR),
     REGION_GEN_ERROR("region.error", Type.ERROR),
+    REGION_SCALE_USAGE("region.scale.usage", Type.ERROR),
+    REGION_SCALE_SUCCESS("region.scale.success", Type.SUCCESS),
+    REGION_SCALE_EMPTY_SUCCESS("region.scale.empty-success", Type.SUCCESS),
 
     // OSN & POS Control
     REGION_OSN_SUCCESS("region.osn.success", Type.SUCCESS),
@@ -135,6 +158,14 @@ public enum OrionMessage {
     BUFFER_EMPTY("buffer.empty", Type.INFO),
     BUFFER_UPDATED("buffer.updated-single", Type.SUCCESS),
     BUFFER_ADDED_SINGLE("buffer.added-single", Type.SUCCESS),
+    FAWE_MIGRATION_IMPORTED("buffer.fawe-migration.imported", Type.SUCCESS),
+    FAWE_MIGRATION_DELETED("buffer.fawe-migration.deleted", Type.SUCCESS),
+    FAWE_MIGRATION_MISSING("buffer.fawe-migration.missing", Type.INFO),
+    FAWE_MIGRATION_BUSY("buffer.fawe-migration.busy", Type.INFO),
+    FAWE_MIGRATION_CHANGED("buffer.fawe-migration.changed", Type.INFO),
+    FAWE_MIGRATION_FAILED("buffer.fawe-migration.failed", Type.ERROR),
+    FAWE_MIGRATION_DELETE_FAILED("buffer.fawe-migration.delete-failed", Type.ERROR),
+    FAWE_MIGRATION_DELETE_PENDING("buffer.fawe-migration.delete-pending", Type.INFO),
 
     // List Display (RAW)
     BUFFER_LIST_HEADER("buffer.list-header", Type.RAW),
@@ -159,36 +190,28 @@ public enum OrionMessage {
     BUFFER_TARGET_BRUSH("buffer.target-brush", Type.RAW),
     BUFFER_ACTION_BAR("buffer.action-bar-selection", Type.RAW),
 
-    // GUI Limits
-    GUI_LIMIT_BUFFER("gui.brush-list.errors.limit-buffer", Type.ERROR),
-
     // ==========================================
     // 7. BRUSH CONTROLLER
     // ==========================================
     BRUSH_BIND_AIR("brush.controller.cant-bind-air", Type.ERROR),
     BRUSH_CANT_USE("brush.controller.cant-use-item", Type.ERROR),
     BRUSH_UNBIND("brush.controller.unbind", Type.INFO),
-    BRUSH_COPY_EQUIPPED("brush.controller.copy-equipped", Type.SUCCESS),
-    BRUSH_CP_BOUND("brush.controller.cp-bound", Type.SUCCESS),
+    BRUSH_EQUIPPED("brush.controller.equipped", Type.SUCCESS),
     BRUSH_CP_ERROR_ARGS("brush.controller.cp-error", Type.ERROR),
     BRUSH_WAIT_GENERATION("brush.wait-generation", Type.INFO),
+    BRUSH_LIMIT_BUFFER("brush.limit-buffer", Type.ERROR),
 
     MACRO_NOT_BOUND("...", Type.INFO),
     BRUSH_MACRO_ACTIVE("...", Type.INFO),
 
-    BRUSH_BOUND("brush.controller.bound", Type.INFO),
+    // Окно макросов кисти: лимит пула и подсказка инлайн-записи.
+    BRUSH_MACRO_BIND_LIMIT("brush.macro.bind-limit", Type.ERROR),
+    BRUSH_INLINE_RECORD_HINT("brush.macro.inline-record-hint", Type.INFO),
+
     BRUSH_TOOL_BOUND("brush.controller.tool-bound", Type.INFO),
     BRUSH_SIZE_SET("brush.controller.size-set", Type.INFO),
     BRUSH_NO_SIZE("brush.controller.no-size", Type.ERROR),
-
-    // Procedural Activation
-    BRUSH_PLUMP_ACTIVE("brush.controller.plump-active", Type.SUCCESS),
-    BRUSH_GEN_ACTIVE("brush.controller.gen-active", Type.SUCCESS),
-    BRUSH_CRYSTAL_ACTIVE("brush.controller.crystal-active", Type.SUCCESS),
     BRUSH_GEN_FORMULA_ERROR("brush.gen.syntax-error", Type.ERROR),
-
-    // Editor Activation
-    BRUSH_EDITOR_ACTIVE("brush.controller.editor-activated", Type.SUCCESS),
     BRUSH_EDITOR_HELP("brush.controller.editor-help", Type.RAW),
     BRUSH_PASTEBIN_REQ("brush.controller.pastebin-required", Type.ERROR),
 
@@ -218,8 +241,10 @@ public enum OrionMessage {
     BRUSH_SEL_ERROR("brush.selection.error-set", Type.ERROR),
 
     // Magic Copy Internal
-    BRUSH_MAGIC_INTERNAL_ERROR("brush.cp.internal-error", Type.ERROR),
-    BRUSH_MAGIC_SEARCH_TIMEOUT("brush.cp.search-timeout", Type.ERROR),
+    // Ключи с префиксом magic-copy: тексты лежат там, а не на уровень выше.
+    // Прежние пути промахивались, и игрок видел «Message not found» (issue #33).
+    BRUSH_MAGIC_INTERNAL_ERROR("brush.cp.magic-copy.internal-error", Type.ERROR),
+    BRUSH_MAGIC_SEARCH_TIMEOUT("brush.cp.magic-copy.search-timeout", Type.ERROR),
     BRUSH_MAGIC_TOO_LARGE("brush.cp.too-large", Type.ERROR),
 
     // Clear Buffer
@@ -335,6 +360,7 @@ public enum OrionMessage {
 
 // clipboard gui
 
+    GUI_CLIP_SCHEMS_ADDED("gui.clipboard.schems-added", Type.RAW),
     GUI_CLIP_GROUP_UNPACKED("gui.clipboard.group-unpacked", Type.INFO),
     GUI_CLIP_GROUP_COPY_ERROR("gui.clipboard.group-copy-error", Type.ERROR),
     GUI_CLIP_FOLDER_NOT_EMPTY("gui.clipboard.folder-not-empty", Type.ERROR),
@@ -346,10 +372,25 @@ public enum OrionMessage {
     CONSTRUCT_EXPORT_CLICK("construct.editor.export-click", Type.RAW),
     CONSTRUCT_EXPORT_ERROR("construct.editor.export-error", Type.ERROR),
 
+    // recolor
+    RECOLOR_NO_PAIRS("gui.recolor.no-pairs", Type.ERROR),
+    RECOLOR_NO_SELECTION("gui.recolor.no-selection", Type.ERROR),
+    RECOLOR_SELECTION_CHANGED("gui.recolor.selection-changed", Type.ERROR),
+    RECOLOR_NO_WE_SESSION("gui.recolor.no-we-session", Type.ERROR),
+    RECOLOR_NO_SHAPE_MATCH("gui.recolor.no-shape-match", Type.ERROR),
+    RECOLOR_LIMIT_EXCEEDED("gui.recolor.limit-exceeded", Type.ERROR),
+    RECOLOR_FAILED("gui.recolor.failed", Type.ERROR),
+    RECOLOR_DONE("gui.recolor.done", Type.SUCCESS),
+
+    // customid gui
+    CUSTOMID_NOT_OBTAINABLE("gui.customid.not-obtainable", Type.ERROR),
+    CUSTOMID_INVENTORY_FULL("gui.customid.inventory-full", Type.INFO),
+
     //material gui
     GUI_LIMIT_REACHED("gui.common.limit-reached", Type.ERROR),
     GUI_MAT_EXISTS("gui.common.material-exists", Type.ERROR),
-    GUI_MAT_PROMPT("gui.common.material-prompt", Type.INFO);
+    GUI_MAT_PROMPT("gui.common.material-prompt", Type.INFO),
+    GUI_INVALID_SYNTAX("gui.error.invalid-syntax", Type.ERROR);
 
 
 

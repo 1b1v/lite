@@ -5,6 +5,7 @@ import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.extension.input.InputParseException;
 import com.sk89q.worldedit.extension.input.ParserContext;
 import com.sk89q.worldedit.function.pattern.Pattern;
+import com.sk89q.worldedit.regions.Region;
 import com.almarel.orion.framework.data.OrionPermissions;
 import com.almarel.orion.pattern.util.WeightedPalette;
 
@@ -91,7 +92,7 @@ public class FlowersPatternParser extends RichParser<Pattern> {
         FlowerParameters params = resolveParameters(arguments);
         double frequency = calculateFrequency(params.size());
 
-        return buildPattern(params.presetInput(), frequency);
+        return buildPattern(params.presetInput(), frequency, context.getSelection());
     }
 
     // ==========================================
@@ -192,14 +193,15 @@ public class FlowersPatternParser extends RichParser<Pattern> {
         return SCALE_CONSTANT / size;
     }
 
-    private Pattern buildPattern(String presetInput, double frequency) {
+    private Pattern buildPattern(String presetInput, double frequency, Region region) {
         FlowerPreset.PaletteSet palettes = FlowerPreset.fromInputCombined(presetInput);
 
         return new FlowersPattern(
                 frequency,
                 new WeightedPalette(palettes.grass()),
                 new WeightedPalette(palettes.flowers()),
-                new WeightedPalette(palettes.tallGrass())
+                new WeightedPalette(palettes.tallGrass()),
+                region
         );
     }
 

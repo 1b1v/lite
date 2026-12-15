@@ -7,6 +7,8 @@ import com.almarel.orion.brush.data.capabilities.Sizeable;
 import com.almarel.orion.framework.concurrent.TaskRunner;
 import com.almarel.orion.brush.fawe.registry.FaweBrushRegistry;
 import com.almarel.orion.brush.state.BrushStateManager;
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
@@ -106,27 +108,28 @@ public class NativeCaptureService {
         BrushState activeState = brushStateManager.resolveActiveState(player, tool);
         if (activeState == null) return;
 
-        processModification(activeState, cmd.alias(), cmd.args());
+        processModification(player, activeState, cmd.alias(), cmd.args());
     }
 
     /**
      * Единая точка обработки модификаций для ВСЕХ типов кистей.
      * Опирается на Feature-интерфейсы DTO (SRP). Если DTO не поддерживает фичу, изменение игнорируется.
      */
-    private void processModification(BrushState state, String alias, String[] args) {
+    private void processModification(Player player, BrushState state, String alias, String[] args) {
         if (args.length == 0) return;
         String argString = String.join(" ", args);
 
         switch (alias) {
             case "mat", "material" -> applyPattern(state, argString);
             case "mask" -> applyMask(state, argString);
-            case "size", "range" -> applySize(state, args[0]);
+            case "size" -> applySize(player, state, args[0]);
+            case "range" -> applyRange(state, args[0]);
         }
     }
 
     private void applyPattern(BrushState state, String pattern) {
-        if (state instanceof Patternable patternable) {
-            patternable.setPattern(pattern);
+        if (state instanceof Patternable patternable && patternable.getPatternSchema().nativeFillKey() != null) {
+            patternable.setPattern(patternable.getPatternSchema().nativeFillKey(), pattern);
         }
     }
 
@@ -136,13 +139,30 @@ public class NativeCaptureService {
         }
     }
 
-    private void applySize(BrushState state, String rawSize) {
+    private void applyRange(BrushState state, String rawRange) {
         try {
-            double val = Double.parseDouble(rawSize);
+            double val = Double.parseDouble(rawRange);
             if (state instanceof Sizeable sizeable) {
                 sizeable.setSize(val);
             }
         } catch (NumberFormatException ignored) {
+        }
+    }
+
+    private void applySize(Player player, BrushState state, String rawSize) {
+        try {
+            double val = Double.parseDouble(rawSize);
+            if (!Double.isFinite(val) || val != Math.rint(val)
+                    || val < Integer.MIN_VALUE || val > Integer.MAX_VALUE
+                    || !player.hasPermission("worldedit.brush.options.size")) {
+                return;
+            }
+            WorldEdit.getInstance().checkMaxBrushRadius(val, BukkitAdapter.adapt(player));
+            if (state instanceof Sizeable sizeable) {
+                sizeable.setSize(val);
+            }
+        } catch (RuntimeException ignored) {
+            // FAWE rejected the requested size; never mirror it into the Orion DTO.
         }
     }
 }

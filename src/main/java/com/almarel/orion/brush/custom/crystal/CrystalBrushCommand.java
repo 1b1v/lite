@@ -1,5 +1,6 @@
 package com.almarel.orion.brush.custom.crystal;
 
+import com.almarel.orion.brush.data.pattern.PatternSchema;
 import com.almarel.orion.brush.custom.crystal.data.CrystalBrushState;
 import com.google.inject.Inject;
 import com.almarel.orion.brush.presentation.command.handler.BrushSubCommandHandler;
@@ -55,14 +56,14 @@ public class CrystalBrushCommand implements BrushSubCommandHandler {
 
         var st = stateManager.getOrCreateBrushSettings(player, tool, CrystalBrushState.class, () -> new CrystalBrushState(tool));
 
-        if (args.length > 1) st.pattern = args[1];
+        if (args.length > 1) st.setPattern(PatternSchema.MAIN, args[1]);
         if (args.length > 2) {
             try {
                 st.size = Double.parseDouble(args[2]);
             } catch (Exception ignored) {}
         }
 
-        messageManager.send(player, OrionMessage.BRUSH_CRYSTAL_ACTIVE, String.valueOf(st.size), tool.toString());
+        messageManager.send(player, OrionMessage.BRUSH_EQUIPPED, st.getGuiIdentifier());
         faweIntegrationService.injectOrionBrush(player, brushManager, OrionBrushType.CRYSTAL, null);
     }
 

@@ -3,7 +3,6 @@ package com.almarel.orion.brush.presentation.gui.api;
 import com.almarel.orion.brush.data.BrushState;
 import com.almarel.orion.framework.gui.data.enums.BrushTab;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.entity.Player;
 
 /**
@@ -22,14 +21,6 @@ public interface TabProvider {
      * Определяет слот в навигационной панели (GuiLayout), куда будет помещена иконка вкладки.
      */
     int getSlot();
-
-    /**
-     * Динамическое название меню при открытии этой вкладки.
-     *
-     * @param config Конфигурация для получения базовых строк.
-     * @param state  Стейт кисти для получения специфичного названия (например, для конкретной кисти).
-     */
-    String getTitle(ConfigurationGuiStore config, BrushState state);
 
     /**
      * Проверяет, должна ли эта вкладка отображаться для данного стейта.

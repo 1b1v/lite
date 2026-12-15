@@ -82,21 +82,7 @@ public class ExternalStateFactory {
     }
 
     private BrushState createArceonState(Material tool, String label, String[] cleanArgs, String alias, boolean supportsConstructs, BrushProvider provider) {
-        // [ORION_CUT: ArceonBoulderState]
-        if (BOULDER_ALIAS.equalsIgnoreCase(alias)) {
-            ArceonBoulderState boulderState = new ArceonBoulderState(tool, label, alias, cleanArgs);
-            boulderState.setProvider(provider);
-            return boulderState;
-        }
-        // [ORION_CUT_END]
 
-        // [ORION_CUT: ArceonConstructBrushState]
-        if (supportsConstructs) {
-            ArceonConstructBrushState constructState = new ArceonConstructBrushState(tool, label, alias, cleanArgs);
-            constructState.setProvider(provider);
-            return constructState;
-        }
-        // [ORION_CUT_END]
 
         ArceonBrushState basicArceon = new ArceonBrushState(tool, label, alias, cleanArgs);
         basicArceon.setProvider(provider);
@@ -104,14 +90,6 @@ public class ExternalStateFactory {
     }
 
     private BrushState createFaweState(Material tool, String label, String[] cleanArgs, String alias, boolean supportsConstructs, BrushProvider provider) {
-        // [ORION_CUT: FaweConstructBrushState]
-        if (supportsConstructs) {
-            FaweConstructBrushState constructState = new FaweConstructBrushState(tool, label, cleanArgs);
-            constructState.setFaweBrushName(alias);
-            constructState.setProvider(provider);
-            return constructState;
-        }
-        // [ORION_CUT_END]
 
         FaweBrushState basicFawe = new FaweBrushState(tool, label, cleanArgs);
         basicFawe.setFaweBrushName(alias);

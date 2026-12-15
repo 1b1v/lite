@@ -97,15 +97,6 @@ public final class GuiItemService {
             initFlags();
         }
 
-        public ItemBuilder addLore(List<String> lines) { // no usage
-            if (meta != null && lines != null && !lines.isEmpty()) {
-                List<String> lore = meta.hasLore() ? meta.getLore() : new ArrayList<>();
-                lore.addAll(lines);
-                meta.setLore(lore);
-            }
-            return this;
-        }
-
         public ItemBuilder(ItemStack stack) {
             this.item = stack.clone();
             this.meta = item.getItemMeta();
@@ -116,11 +107,6 @@ public final class GuiItemService {
             if (this.meta != null) {
                 this.meta.addItemFlags(ItemFlag.values());
             }
-        }
-
-        public ItemBuilder amount(int amount) { // no usage
-            item.setAmount(amount);
-            return this;
         }
 
         public ItemBuilder name(String name) {
@@ -137,22 +123,6 @@ public final class GuiItemService {
             return this;
         }
 
-        public ItemBuilder addLore(String line) {
-            if (meta != null) {
-                List<String> lore = meta.hasLore() ? meta.getLore() : new ArrayList<>();
-                lore.add(line);
-                meta.setLore(lore);
-            }
-            return this;
-        }
-
-        public ItemBuilder modelData(int data) {
-            if (meta != null) {
-                meta.setCustomModelData(data);
-            }
-            return this;
-        }
-
         public ItemBuilder glow() {
             addGlow(meta);
             return this;
@@ -161,20 +131,6 @@ public final class GuiItemService {
         public ItemBuilder action(NamespacedKey key, String actionValue) {
             if (meta != null) {
                 meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, actionValue);
-            }
-            return this;
-        }
-
-        public ItemBuilder data(NamespacedKey key, int value) {
-            if (meta != null) {
-                meta.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, value);
-            }
-            return this;
-        }
-
-        public ItemBuilder data(NamespacedKey key, String value) {
-            if (meta != null) {
-                meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, value);
             }
             return this;
         }

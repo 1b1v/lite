@@ -33,7 +33,7 @@ public class LianaCommand extends AbstractCommand {
     private static final List<String> COMMANDS = List.of("//liana", "/liana", "liana", "//lian", "/lian", "lian");
     private static final String PERMISSION = OrionPermissions.CURVE_LIANA;
 
-    private static final List<String> SAG_SUGGESTIONS = List.of("10", "20", "40");
+    private static final List<String> SAG_SUGGESTIONS = List.of("20%", "40%", "100%", "150%", "200%");
     private static final List<String> STEM_SUGGESTIONS = List.of("5", "10", "15");
     private static final List<String> COUNT_SUGGESTIONS = List.of("1", "2", "3");
 
@@ -152,8 +152,9 @@ public class LianaCommand extends AbstractCommand {
             return List.of();
         }
 
+        if (args.length == 0) return SAG_SUGGESTIONS;
         int actualIndex = args.length - 1;
-        boolean skippedPattern = args.length > 1 && curveArgsParser.isNumeric(args[0]);
+        boolean skippedPattern = curveArgsParser.isNumeric(args[0]);
 
         if (!skippedPattern && actualIndex == 0) {
             return CommandArgsSupport.filterSuggestions(delegateToFawe(player, args, "/set"), args[0]);

@@ -1,6 +1,7 @@
 package com.almarel.orion.pattern.flora;
 
 import com.almarel.orion.math.VolumetricBlur;
+import com.almarel.orion.voxel.VoxelSurfaceGrid;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
@@ -69,7 +70,7 @@ public class SlopeSmoothingField {
     private final double propagationCosThreshold;
     private final double finePropagationCosThreshold;
 
-    private BitSet originalAir;
+    private final VoxelSurfaceGrid originalSolid;
     private float[] fineDensity;
     private float[] coarseDensity;
     private BitSet paintMask;
@@ -111,14 +112,14 @@ public class SlopeSmoothingField {
 
         if (volume > MAX_VOLUME || volume <= 0) {
             this.isValid = false;
-            this.originalAir = new BitSet(0);
+            this.originalSolid = VoxelSurfaceGrid.empty();
             this.fineDensity = new float[0];
             this.coarseDensity = new float[0];
             this.paintMask = new BitSet(0);
             return;
         }
 
-        this.originalAir = new BitSet((int) volume);
+        this.originalSolid = new VoxelSurfaceGrid(startX, startY, startZ, width, height, length);
         float[] solidRaw = new float[(int) volume];
 
         boolean foundSolid = populateGrid(world, solidRaw);
@@ -164,14 +165,7 @@ public class SlopeSmoothingField {
     }
 
     public int countAirContacts(int x, int y, int z) {
-        int contacts = 0;
-        if (isAir(x + 1, y, z)) contacts++;
-        if (isAir(x - 1, y, z)) contacts++;
-        if (isAir(x, y + 1, z)) contacts++;
-        if (isAir(x, y - 1, z)) contacts++;
-        if (isAir(x, y, z + 1)) contacts++;
-        if (isAir(x, y, z - 1)) contacts++;
-        return contacts;
+        return originalSolid.countAirContactsWithinBounds(x, y, z);
     }
 
     // --- Построение полей ---
@@ -186,9 +180,8 @@ public class SlopeSmoothingField {
 
         RegionChunkScanner.forEachBlock(world, scanRegion, (wx, wy, wz, block) -> {
             int index = getIndex(wx - startX, wy - startY, wz - startZ);
-            if (block.isAir()) {
-                originalAir.set(index);
-            } else {
+            if (!block.isAir()) {
+                originalSolid.setSolidAtIndex(index, true);
                 solidRaw[index] = 1.0f;
                 foundSolid[0] = true;
             }
@@ -374,7 +367,7 @@ public class SlopeSmoothingField {
             return false;
         }
         int index = getIndex(x - startX, y - startY, z - startZ);
-        return originalAir.get(index);
+        return !originalSolid.isSolidAtIndex(index);
     }
 
     private boolean inBounds(int x, int y, int z) {

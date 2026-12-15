@@ -3,9 +3,13 @@ package com.almarel.orion.framework.notification;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import com.almarel.orion.framework.gui.configurationlegacy.Palette;
+import com.almarel.orion.framework.message.MessageManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,7 +26,7 @@ import java.util.Set;
  * Ответственность строго ограничена оркестрацией:
  * - фильтрация по shouldNotify(),
  * - сортировка по приоритету,
- * - единая визуальная рамка (заголовок + маркер списка),
+ * - единый визуальный заголовок и строки уведомлений без маркеров,
  * - одна отправка,
  * - вызов onShown() только для реально показанных блоков.
  *
@@ -32,15 +36,17 @@ import java.util.Set;
 public class NotificationDigestService {
 
     private static final long JOIN_NOTIFICATION_DELAY_TICKS = 60L;
-    private static final String BULLET_MARKER = "\u25aa ";
-
     private final JavaPlugin plugin;
     private final Set<LoginNotification> notifications; // Guice Multibinder предоставляет иммутабельный Set
+    private final MessageManager messageManager;
 
     @Inject
-    public NotificationDigestService(JavaPlugin plugin, Set<LoginNotification> notifications) {
+    public NotificationDigestService(JavaPlugin plugin,
+                                     Set<LoginNotification> notifications,
+                                     MessageManager messageManager) {
         this.plugin = plugin;
         this.notifications = notifications;
+        this.messageManager = messageManager;
     }
 
     public void onPlayerJoin(Player player) {
@@ -70,7 +76,7 @@ public class NotificationDigestService {
         }
 
         Component digest = buildDigestMessage(renderedItems);
-        player.sendMessage(digest);
+        messageManager.sendChat(player, digest);
 
         markAsShown(shownNotifications, player);
     }
@@ -98,9 +104,15 @@ public class NotificationDigestService {
         return items;
     }
 
-    private Component formatNotificationItem(Component content) {
-        return Component.text(BULLET_MARKER, NamedTextColor.GRAY)
-                .append(content.colorIfAbsent(NamedTextColor.WHITE));
+    static Component formatNotificationItem(Component content) {
+        return withoutBold(content).colorIfAbsent(NamedTextColor.WHITE);
+    }
+
+    private static Component withoutBold(Component component) {
+        List<Component> children = component.children().stream()
+                .map(NotificationDigestService::withoutBold)
+                .toList();
+        return component.children(children).decoration(TextDecoration.BOLD, false);
     }
 
     private Component buildDigestMessage(List<Component> items) {
@@ -126,11 +138,10 @@ public class NotificationDigestService {
         }
     }
 
-    private Component buildHeader() {
-        return Component.text("[", NamedTextColor.DARK_GRAY)
-                .append(Component.text("1b1v", NamedTextColor.AQUA))
-                .append(Component.text("] ", NamedTextColor.DARK_GRAY))
-                .append(Component.text("Notice", NamedTextColor.YELLOW));
+    static Component buildHeader() {
+        String header = Palette.gradient("Notice",
+                Palette.ACCENT_YELLOW, Palette.ACCENT_YELLOW_LIGHT);
+        return withoutBold(LegacyComponentSerializer.legacySection().deserialize(header));
     }
 
     private void markAsShown(List<LoginNotification> shownNotifications, Player player) {

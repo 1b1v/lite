@@ -1,12 +1,14 @@
 package com.almarel.orion.brush.presentation.gui.settings.widgets;
 
-import com.almarel.orion.brush.data.capabilities.Anchorable;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
+import com.almarel.orion.framework.gui.widgets.WidgetControls;
 import org.bukkit.Material;
 import org.bukkit.event.inventory.ClickType;
+
+import java.util.List;
 
 public class WidgetAnchor {
 
@@ -15,14 +17,14 @@ public class WidgetAnchor {
         void onModeSwitch();
     }
 
-    public static void draw(OrionMenuHolder holder, CommonGuiConfig config,
+    public static void draw(OrionMenuHolder holder,
                             String modeDisplayName, boolean isActive, int currentOffset,
                             AnchorCallback callback) {
         // Хардкод слота 43 оставлен для обратной совместимости
-        draw(holder, 43, config, modeDisplayName, isActive, currentOffset, callback);
+        draw(holder, 43, modeDisplayName, isActive, currentOffset, callback);
     }
 
-    private static void draw(OrionMenuHolder holder, int slot, CommonGuiConfig config,
+    private static void draw(OrionMenuHolder holder, int slot,
                              String modeDisplayName, boolean isActive, int currentOffset,
                              AnchorCallback callback) {
 
@@ -30,10 +32,12 @@ public class WidgetAnchor {
         String offsetStr = (currentOffset > 0 ? "+" : "") + currentOffset;
 
         var builder = new ItemBuilder(icon)
-                .name(config.anchor().getName(modeDisplayName))
-                .lore("  " + config.controls().getToggleSkm(),
-                        "  " + config.anchor().getLoreOffset(offsetStr),
-                        "  " + config.controls().getLkmPkm("+1", "-1"));
+                .name(WidgetControls.ITEM_NAME)
+                .lore(WidgetControls.widgetLore(List.of(
+                        GuiWidgetText.anchorName(modeDisplayName),
+                        GuiWidgetText.CONTROLS_TOGGLE_MMB,
+                        GuiWidgetText.anchorOffset(offsetStr),
+                        GuiWidgetText.controlsLmbRmb("+1", "-1"))));
 
         if (isActive) builder.glow();
 

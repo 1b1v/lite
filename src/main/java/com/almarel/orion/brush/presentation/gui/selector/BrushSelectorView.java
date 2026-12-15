@@ -10,8 +10,7 @@ import com.almarel.orion.framework.gui.NavBarRenderer;
 import com.almarel.orion.framework.gui.common.GuiItemService;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.BrushListGuiConfig;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
+import com.almarel.orion.framework.gui.configurationlegacy.Palette;
 import com.almarel.orion.framework.gui.data.enums.MenuType;
 import com.almarel.orion.framework.gui.events.OrionGuiNavigationEvent;
 import com.almarel.orion.framework.gui.session.GuiSession;
@@ -19,7 +18,7 @@ import com.almarel.orion.framework.gui.session.GuiStateManager;
 import com.almarel.orion.framework.gui.widgets.WidgetContextMenu;
 import com.almarel.orion.framework.gui.widgets.WidgetFilter;
 import com.almarel.orion.framework.gui.widgets.WidgetPageNavigation;
-import com.almarel.orion.player.inventory.PlayerHotbarSlotAllocator;
+import com.almarel.orion.brush.services.PlayerHotbarSlotAllocator;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -48,8 +47,10 @@ public class BrushSelectorView implements Listener {
     private final JavaPlugin plugin;
     private final GuiStateManager sessionManager;
     private final BrushSelectorSessionStore sessionStore;
-    private final BrushListGuiConfig config;
-    private final CommonGuiConfig commonGuiConfig;
+    /**
+     * Нужен только виджету пагинации {@link WidgetPageNavigation} — он переедет своим срезом
+     * framework-виджетов (issue #37, п. 2). Текст самого Brush List в {@link BrushListText}.
+     */
     private final BrushSelectorPresenter presenter;
     private final NavBarRenderer navigationService;
     private final PlayerHotbarSlotAllocator hotbarSlotAllocator;
@@ -59,16 +60,12 @@ public class BrushSelectorView implements Listener {
                              GuiStateManager sessionManager,
                              BrushSelectorSessionStore sessionStore,
                              NavBarRenderer navigationService,
-                             BrushListGuiConfig config,
-                             CommonGuiConfig commonGuiConfig,
                              BrushSelectorPresenter presenter,
                              PlayerHotbarSlotAllocator hotbarSlotAllocator) {
         this.plugin = plugin;
         this.sessionManager = sessionManager;
         this.sessionStore = sessionStore;
         this.navigationService = navigationService;
-        this.config = config;
-        this.commonGuiConfig = commonGuiConfig;
         this.presenter = presenter;
         this.hotbarSlotAllocator = hotbarSlotAllocator;
 
@@ -230,9 +227,13 @@ public class BrushSelectorView implements Listener {
         navigationService.draw(menu, player, MenuType.LIST);
     }
 
+    /**
+     * Заголовок окна: «Brush List» cyan-градиентом, активный фильтр своим цветом
+     * (My — голубой, Presets — жёлтый), номер страницы — если он больше первой.
+     */
     private String resolveMenuTitle(BrushSelectorSession selectorSession, int page) {
 
-        return config.getTitle() + (page > 0 ? " (" + (page + 1) + ")" : "");
+        return BrushListText.menuTitle(null, null, page);
     }
 
 
@@ -326,7 +327,7 @@ public class BrushSelectorView implements Listener {
         boolean hasPrev = page > 0;
         boolean hasNext = brushes.size() > (page + 1) * PAGE_SIZE;
 
-        WidgetPageNavigation.draw(holder, commonGuiConfig, page, hasPrev, hasNext, newPage -> {
+        WidgetPageNavigation.draw(holder, page, hasPrev, hasNext, newPage -> {
             selectorSession.setBrushListPage(newPage);
             selectorSession.clearSelectedBrushKey();
             openMenu(player);

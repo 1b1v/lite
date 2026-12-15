@@ -4,9 +4,8 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import com.almarel.orion.framework.gui.data.enums.MenuType;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
-import com.almarel.orion.framework.gui.configurationlegacy.Palette;
 import com.almarel.orion.framework.gui.NavBarRenderer;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.widgets.WidgetPageNavigation;
@@ -25,16 +24,15 @@ import java.util.function.Consumer;
 public class GuiMaterialListMenu {
 
     private final NavBarRenderer navigationService;
-    private final CommonGuiConfig commonGuiConfig;
     private final MessageManager messageManager;
 
     private static final int PAGE_SIZE = 27;
-    private static final ItemStack GLASS_PANE = new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(" ").build();
+    private static final ItemStack GLASS_PANE =
+            new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(BrushSettingsText.ITEM_NAME).build();
 
     @Inject
-    public GuiMaterialListMenu(NavBarRenderer navigationService, CommonGuiConfig commonGuiConfig, MessageManager messageManager) {
+    public GuiMaterialListMenu(NavBarRenderer navigationService, MessageManager messageManager) {
         this.navigationService = navigationService;
-        this.commonGuiConfig = commonGuiConfig;
         this.messageManager = messageManager;
     }
 
@@ -69,12 +67,21 @@ public class GuiMaterialListMenu {
         open(player, title, elements, limit, 0, extraButtons, onSave, onBack);
     }
 
-    private void open(Player player, String title, List<String> elements, int limit, int page, Map<Integer, GuiMenuButton> extraButtons, Consumer<String> onSave, Runnable onBack) {
-        // [FIX] Убрали счетчик (0/limit) из заголовка
-        String fullTitle = title;
+    /** Complex FAWE expressions stay opaque: refuse destructive CSV editing. */
+    public void openPattern(Player player, String title, String expression, int limit,
+                            Consumer<String> onSave, Runnable onBack) {
+        if (!PatternMaterialList.isEditable(expression)) {
+            messageManager.send(player, OrionMessage.GUI_INVALID_SYNTAX);
+            return;
+        }
+        open(player, title, PatternMaterialList.elements(expression), limit, 0, null, onSave, onBack);
+    }
 
-        // Оставляем защиту от краша Bukkit (ограничение инвентаря в 32 символа)
-        if (fullTitle.length() > 32) fullTitle = fullTitle.substring(0, 32);
+    private void open(Player player, String title, List<String> elements, int limit, int page, Map<Integer, GuiMenuButton> extraButtons, Consumer<String> onSave, Runnable onBack) {
+        // Заголовок приходит «сырым» (BrushSettingsText.breadcrumbPlain) — без цветов,
+        // иначе hex §x§F§F… читался бы в заголовке как мусор. Защита от краша Bukkit
+        // (предел 32 символа) уже сделана там же.
+        String fullTitle = title;
 
         OrionMenuHolder holder = new OrionMenuHolder();
         Inventory menu = Bukkit.createInventory(holder, 54, fullTitle);
@@ -103,7 +110,7 @@ public class GuiMaterialListMenu {
 
         boolean hasPrev = page > 0;
         boolean hasNext = page < totalPages - 1;
-        WidgetPageNavigation.draw(holder, commonGuiConfig, page, hasPrev, hasNext, newPage -> {
+        WidgetPageNavigation.draw(holder, page, hasPrev, hasNext, newPage -> {
             open(player, title, elements, limit, newPage, extraButtons, onSave, onBack);
         });
     }
@@ -120,8 +127,8 @@ public class GuiMaterialListMenu {
             if (mat == null) mat = Material.BEDROCK;
 
             ItemBuilder builder = new ItemBuilder(mat)
-                    .name(Palette.LORE_VAL + matName)
-                    .lore(Palette.LORE_TEXT + commonGuiConfig.getText("controls.delete-pkm"));
+                    .name(BrushSettingsText.listItemName(matName))
+                    .lore(BrushSettingsText.listItemLore());
 
             final int currentIndex = i;
             holder.addButton(slot, new GuiMenuButton(builder.build(), event -> {
@@ -153,19 +160,19 @@ public class GuiMaterialListMenu {
 
     private void drawActionButtons(OrionMenuHolder holder, Player player, List<String> elements, int limit, int page, String title, Map<Integer, GuiMenuButton> extraButtons, Consumer<String> onSave, Runnable onBack) {
         holder.addButton(42, new GuiMenuButton(new ItemBuilder(Material.HOPPER)
-                .name(Palette.BTN_ACT + commonGuiConfig.getText("actions.add-block"))
-                .lore(Palette.LORE_TEXT + commonGuiConfig.getText("controls.add-block-hint")).build(), event -> {
+                .name(GuiWidgetText.ACTION_ADD_BLOCK)
+                .lore(BrushSettingsText.addBlockLore()).build(), event -> {
             handleAddItem(player, event.getCursor(), elements, limit, page, title, extraButtons, onSave, onBack);
         }));
 
         holder.addButton(43, new GuiMenuButton(new ItemBuilder(Material.LAVA_BUCKET)
-                .name(Palette.BTN_CLOSE + commonGuiConfig.getText("actions.clear-list"))
-                .lore(Palette.LORE_TEXT + commonGuiConfig.getText("controls.shift-lkm-confirm")).build(), event -> {
+                .name(GuiWidgetText.ACTION_CLEAR_LIST)
+                .lore(BrushSettingsText.clearListLore()).build(), event -> {
             if (event.isShiftClick()) handleClearList(player, elements, title, limit, extraButtons, onSave, onBack);
         }));
 
         holder.addButton(44, new GuiMenuButton(new ItemBuilder(Material.BARRIER)
-                .name(Palette.BTN_CLOSE + commonGuiConfig.getText("actions.done-back")).build(), event -> onBack.run()));
+                .name(GuiWidgetText.ACTION_DONE_BACK).build(), event -> onBack.run()));
     }
 
     private void handleAddItem(Player player, ItemStack cursor, List<String> elements, int limit, int page, String title, Map<Integer, GuiMenuButton> extraButtons, Consumer<String> onSave, Runnable onBack) {

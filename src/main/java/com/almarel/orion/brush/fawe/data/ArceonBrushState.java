@@ -1,15 +1,16 @@
 package com.almarel.orion.brush.fawe.data;
 
+import com.almarel.orion.brush.data.pattern.BrushPatterns;
+import com.almarel.orion.brush.data.pattern.PatternSchema;
+
 import com.almarel.orion.brush.data.BaseBrushState;
 import com.almarel.orion.brush.data.capabilities.Maskable;
 import com.almarel.orion.brush.data.capabilities.Patternable;
 import com.almarel.orion.brush.data.capabilities.Rangeable;
-import com.almarel.orion.brush.data.presentation.TitledBrush;
 import com.almarel.orion.brush.data.enums.BrushProvider;
 import com.almarel.orion.brush.data.enums.OrionBrushType;
 import com.almarel.orion.brush.fawe.util.BrushFormatter;
 import com.almarel.orion.brush.presentation.parsing.FaweCommandBuilder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import org.bukkit.Material;
 import com.almarel.orion.brush.data.capabilities.ScrollActionable;
 import com.almarel.orion.brush.data.enums.ScrollAction;
@@ -26,7 +27,7 @@ import org.bukkit.entity.Player;
 @Getter
 @Setter
 @NoArgsConstructor
-public class ArceonBrushState extends BaseBrushState implements TitledBrush, Maskable, Patternable, Rangeable,
+public class ArceonBrushState extends BaseBrushState implements Maskable, Patternable, Rangeable,
         ScrollActionable {
 
     public BrushProvider provider = BrushProvider.ARCEON;
@@ -38,7 +39,8 @@ public class ArceonBrushState extends BaseBrushState implements TitledBrush, Mas
 
     public String arceonBrushName = "unknown";
     public String mask;
-    public String pattern;
+    @Setter(lombok.AccessLevel.NONE)
+    private BrushPatterns patterns = new BrushPatterns();
     public int range = -1;
 
     // --- Scroll Fields ---
@@ -67,6 +69,8 @@ public class ArceonBrushState extends BaseBrushState implements TitledBrush, Mas
                 .build();
     }
 
+    @Override public PatternSchema getPatternSchema() { return PatternSchema.SINGLE; }
+
     @Override
     public OrionBrushType getBrushType() {
         return OrionBrushType.FAWE;
@@ -76,11 +80,6 @@ public class ArceonBrushState extends BaseBrushState implements TitledBrush, Mas
     public String getGuiIdentifier() {
         if (arceonBrushName == null || arceonBrushName.equalsIgnoreCase("unknown")) return "Arceon";
         return BrushFormatter.capitalize(arceonBrushName);
-    }
-
-    @Override
-    public String getMenuTitle(ConfigurationGuiStore configStore) {
-        return configStore.getCommon().tabs().getTitleSettings();
     }
 
     public boolean isStateDesynced() {

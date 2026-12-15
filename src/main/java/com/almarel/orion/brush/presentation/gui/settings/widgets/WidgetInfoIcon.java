@@ -2,15 +2,15 @@ package com.almarel.orion.brush.presentation.gui.settings.widgets;
 
 import com.almarel.orion.brush.data.BrushState;
 import com.almarel.orion.brush.data.capabilities.SourceMaskable;
-import com.almarel.orion.brush.fawe.data.ArceonConstructBrushState;
-import com.almarel.orion.brush.fawe.data.FaweConstructBrushState;
 import com.almarel.orion.framework.gui.data.GuiLayout;
 import com.almarel.orion.brush.presentation.gui.selector.BrushDescriptionService;
+import com.almarel.orion.brush.presentation.gui.selector.BrushListText;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.configurationlegacy.Palette;
+import com.almarel.orion.framework.gui.widgets.WidgetControls;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class WidgetInfoIcon {
-
-    private static final String PADDING = "  ";
 
     // --- Builders (Legacy Runnable) ---
 
@@ -52,21 +50,27 @@ public class WidgetInfoIcon {
                                         Player player,
                                         BrushState state,
                                         BrushDescriptionService descriptionService,
-                                        CommonGuiConfig config,
                                         boolean isExpanded,
                                         Consumer<InventoryClickEvent> action) {
 
         Material iconMat = determineIconMaterial(state);
-        String title = determineBrushTitle(state);
-        InfoBuilder builder = builder(holder, iconMat, title, action);
+        // Бар у всего меню один — жёлтый; заголовок панели идёт лёгким градиентом тона
+        // провайдера кисти, как заголовок карточки в Brush List.
+        String title = Palette.gradient(BrushListText.menuTitle(state),
+                BrushListText.providerTone(state), BrushListText.providerLightTone(state));
+        InfoBuilder builder = new InfoBuilder(holder, new ItemStack(iconMat), title, action);
 
-        List<String> params = descriptionService.getParameters(state, player, isExpanded);
+        List<String> params = descriptionService.getParameters(state, isExpanded);
         for (String line : params) {
             builder.addRawLine(line);
         }
 
+        for (String line : descriptionService.getRuntimeParameters(player, state)) {
+            builder.addRawLine(line);
+        }
+
         appendSourceMask(builder, state);
-        appendFooterNote(builder, state, config);
+        appendFooterNote(builder, state);
 
         builder.draw();
     }
@@ -81,24 +85,6 @@ public class WidgetInfoIcon {
                 : Material.BRUSH;
     }
 
-    private static String determineBrushTitle(BrushState state) {
-        String typeId = state.getBrushType().name().toLowerCase(java.util.Locale.ROOT);
-
-        // [ORION_CUT: FaweConstructBrushState]
-        if (state instanceof FaweConstructBrushState fawe && isValidName(fawe.getFaweBrushName())) {
-            typeId = fawe.getFaweBrushName();
-        } else if (state instanceof ArceonConstructBrushState arceon && isValidName(arceon.getArceonBrushName())) {
-            typeId = arceon.getArceonBrushName();
-        }
-        // [ORION_CUT_END]
-
-        return Palette.VAL_ON + capitalize(typeId) + " Brush";
-    }
-
-    private static boolean isValidName(String name) {
-        return name != null && !name.equals("unknown");
-    }
-
     private static void appendSourceMask(InfoBuilder builder, BrushState state) {
         if (state instanceof SourceMaskable sourceMaskable) {
             String srcMask = sourceMaskable.getSourceMask();
@@ -108,13 +94,13 @@ public class WidgetInfoIcon {
         }
     }
 
-    private static void appendFooterNote(InfoBuilder builder, BrushState state, CommonGuiConfig config) {
-            builder.addActionNote(config.getText("info.refresh"));
-    }
-
-    private static String capitalize(String str) {
-        if (str == null || str.isEmpty()) return str;
-        return str.substring(0, 1).toUpperCase() + str.substring(1);
+    private static void appendFooterNote(InfoBuilder builder, BrushState state) {
+        // Хвостовая подсказка отделена от списка параметров строкой-разделителем (только бар ▍):
+        // раньше она шла вплотную к последнему параметру, и подсказка о клавише читалась как
+        // ещё одна характеристика кисти. Пропуск в одну строку делит лору на два блока.
+        builder.addSeparator();
+            // Строка обновления была пустым тоном (&e без текста) — читалась как «мусор».
+            builder.addActionNote(GuiWidgetText.INFO_MMB_HINT);
     }
 
     public static class InfoBuilder {
@@ -137,24 +123,32 @@ public class WidgetInfoIcon {
         }
 
         public InfoBuilder addProperty(String key, Object value) {
-            this.lore.add(PADDING + Palette.LORE_TEXT + key + ": " + Palette.LORE_VAL + value);
+            this.lore.add(Palette.LORE_TEXT + key + ": " + Palette.LORE_VAL + value);
             return this;
         }
 
-        public InfoBuilder addSeparator() { // почему-то no usage
-            this.lore.add("");
+        /** Разделитель секций: {@code null} даёт строку только с баром {@code ▍}. */
+        public InfoBuilder addSeparator() {
+            this.lore.add(null);
             return this;
         }
 
         public InfoBuilder addActionNote(String note) {
-            if (note != null && !note.isEmpty()) this.lore.add(PADDING + note);
+            if (note != null && !note.isEmpty()) this.lore.add(note);
             return this;
         }
 
         public void draw() {
+            // Имя пустое, заголовок — первая строка лоры с баром: как у виджетов настроек и в
+            // Clipboard/Macro. Раньше заголовок стоял в name(), поэтому у панели параметров не было
+            // ни пустой первой строки, ни колонки ▍ — она выглядела «плоским» списком.
+            List<String> content = new ArrayList<>(lore.size() + 1);
+            content.add(name);
+            content.addAll(lore);
+
             ItemBuilder builder = new ItemBuilder(iconItem)
-                    .name(name) // Убрали §a, так как цвет уже задан при генерации title
-                    .lore(lore)
+                    .name(WidgetControls.ITEM_NAME)
+                    .lore(WidgetControls.widgetLore(content))
                     .glow();
 
             holder.addButton(GuiLayout.SLOT_INFO_MAIN, new GuiMenuButton(builder.build(), event -> {

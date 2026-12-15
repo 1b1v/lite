@@ -1,13 +1,17 @@
 package com.almarel.orion.framework.gui.widgets;
 
-import com.almarel.orion.framework.gui.configurationlegacy.CommonGuiConfig;
 import com.almarel.orion.framework.gui.common.GuiItemService;
 import com.almarel.orion.framework.gui.common.GuiItemService.ItemBuilder;
 import com.almarel.orion.framework.gui.common.GuiMenuButton;
+import com.almarel.orion.framework.gui.common.GuiWidgetText;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
+/**
+ * Пагинация списков: «Page N» на 52/53. Текст — {@link GuiWidgetText}
+ * (ADR-0028: конфиг в виджет больше не передаётся).
+ */
 public class WidgetPageNavigation {
 
     public interface PageCallback {
@@ -21,23 +25,21 @@ public class WidgetPageNavigation {
     /**
      * Точка входа: координирует отрисовку элементов навигации.
      */
-    public static void draw(OrionMenuHolder holder, CommonGuiConfig config,
-                            int page, boolean hasPrev, boolean hasNext,
+    public static void draw(OrionMenuHolder holder, int page, boolean hasPrev, boolean hasNext,
                             PageCallback callback) {
         if (hasPrev) {
-            drawPrevButton(holder, config, page, callback);
+            drawPrevButton(holder, page, callback);
         }
         if (hasNext) {
-            drawNextButton(holder, config, page, callback);
+            drawNextButton(holder, page, callback);
         }
     }
 
-    private static void drawPrevButton(OrionMenuHolder holder, CommonGuiConfig config,
-                                       int page, PageCallback callback) {
+    private static void drawPrevButton(OrionMenuHolder holder, int page, PageCallback callback) {
         // page - это текущий 0-based индекс, поэтому для прошлой страницы отображаем номер page
         ItemStack item = new ItemBuilder(ICON_MATERIAL)
-                .name(config.pagination().getPrev(page))
-                .lore("  " + config.pagination().getPrevLore())
+                .name(GuiWidgetText.NAV_ITEM_NAME)
+                .lore(GuiWidgetText.pageLore(page, true))
                 .build();
 
         GuiItemService.hideAttributes(item);
@@ -45,12 +47,11 @@ public class WidgetPageNavigation {
         holder.addButton(SLOT_PREV, new GuiMenuButton(item, event -> callback.onPageChange(page - 1)));
     }
 
-    private static void drawNextButton(OrionMenuHolder holder, CommonGuiConfig config,
-                                       int page, PageCallback callback) {
+    private static void drawNextButton(OrionMenuHolder holder, int page, PageCallback callback) {
         // Следующая страница по счёту для игрока = (page + 1) + 1
         ItemStack item = new ItemBuilder(ICON_MATERIAL)
-                .name(config.pagination().getNext(page + 2))
-                .lore("  " + config.pagination().getNextLore())
+                .name(GuiWidgetText.NAV_ITEM_NAME)
+                .lore(GuiWidgetText.pageLore(page + 2, false))
                 .build();
 
         GuiItemService.hideAttributes(item);

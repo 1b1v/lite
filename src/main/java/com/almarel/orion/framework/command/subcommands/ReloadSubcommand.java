@@ -5,7 +5,6 @@ import com.almarel.orion.framework.data.MainConfig;
 import com.almarel.orion.framework.data.OrionPermissions;
 import com.almarel.orion.framework.message.MessageManager;
 import com.almarel.orion.framework.message.OrionMessage;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore; // [NEW] Прямой импорт хранилища конфигов
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -15,15 +14,12 @@ public class ReloadSubcommand implements OrionSubCommand {
 
     private final MainConfig mainConfig;
     private final MessageManager messageManager;
-    private final ConfigurationGuiStore configStore; // [NEW]
 
     @Inject
     public ReloadSubcommand(MainConfig mainConfig,
-                            MessageManager messageManager,
-                            ConfigurationGuiStore configStore) {
+                            MessageManager messageManager) {
         this.mainConfig = mainConfig;
         this.messageManager = messageManager;
-        this.configStore = configStore;
     }
 
     @Override
@@ -40,11 +36,6 @@ public class ReloadSubcommand implements OrionSubCommand {
         // Перезагружаем основные конфиги
         mainConfig.load();
         messageManager.load();
-
-        // Перезагружаем конфиги GUI напрямую!
-        if (configStore != null) {
-            configStore.reload(messageManager.getConfig());
-        }
 
         messageManager.send(sender, OrionMessage.CMD_RELOAD_SUCCESS);
         return true;

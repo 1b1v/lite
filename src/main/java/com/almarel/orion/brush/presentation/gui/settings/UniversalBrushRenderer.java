@@ -1,6 +1,5 @@
 package com.almarel.orion.brush.presentation.gui.settings;
 
-import com.almarel.orion.brush.data.presentation.TitledBrush;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.almarel.orion.brush.data.BrushState;
@@ -16,7 +15,6 @@ import com.almarel.orion.framework.message.MessageManager;
 import com.almarel.orion.brush.presentation.gui.api.TabProvider;
 import com.almarel.orion.brush.presentation.gui.api.WidgetProvider;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import com.almarel.orion.brush.presentation.gui.selector.BrushDescriptionService;
 import com.almarel.orion.framework.gui.session.GuiSession;
 import com.almarel.orion.framework.gui.session.GuiStateManager;
@@ -27,6 +25,7 @@ import org.bukkit.event.inventory.ClickType;
 import com.almarel.orion.framework.gui.GuiRegistry;
 import com.almarel.orion.framework.gui.widgets.WidgetTabPanel;
 import com.almarel.orion.framework.gui.widgets.WidgetFilter;
+import com.almarel.orion.brush.presentation.gui.selector.BrushListText;
 
 /**
  * Ядро отрисовки GUI настроек.
@@ -35,7 +34,6 @@ import com.almarel.orion.framework.gui.widgets.WidgetFilter;
  */
 public class UniversalBrushRenderer {
 
-    private final ConfigurationGuiStore configStore;
     private final GuiMaterialListMenu maskMenu;
     private final FaweIntegrationService faweIntegrationService;
     private final BrushDescriptionService descriptionService;
@@ -46,14 +44,12 @@ public class UniversalBrushRenderer {
 
     @Inject
     public UniversalBrushRenderer(GuiStateManager sessionManager,
-                                  ConfigurationGuiStore configStore,
                                   GuiMaterialListMenu maskMenu,
                                   FaweIntegrationService faweIntegrationService,
                                   BrushDescriptionService descriptionService,
                                   MessageManager messageManager,
                                   Provider<GuiRegistry> registryProvider,
                                   BrushRotationService brushRotationService) {
-        this.configStore = configStore;
         this.maskMenu = maskMenu;
         this.faweIntegrationService = faweIntegrationService;
         this.descriptionService = descriptionService;
@@ -71,7 +67,7 @@ public class UniversalBrushRenderer {
         };
 
         UniversalBrushController ubc = new UniversalBrushController(
-                state, player, faweIntegrationService, maskMenu, configStore.getCommon(), messageManager, refreshCallback, brushRotationService
+                state, player, faweIntegrationService, maskMenu, messageManager, refreshCallback, brushRotationService
         );
 
         org.bukkit.inventory.Inventory menu = holder.getInventory();
@@ -109,7 +105,7 @@ public class UniversalBrushRenderer {
 
     private void drawBrushInfo(OrionMenuHolder holder, BrushState state, Player player, GuiSession session, Runnable refreshCallback) {
         boolean isExpanded = session.isFormulaExpanded();
-        WidgetInfoIcon.drawBrushDetails(holder, player, state, descriptionService, configStore.getCommon(), isExpanded, (event) -> {
+        WidgetInfoIcon.drawBrushDetails(holder, player, state, descriptionService, isExpanded, (event) -> {
             if (event.getClick() == ClickType.MIDDLE) {
                 session.setFormulaExpanded(!session.isFormulaExpanded());
             }

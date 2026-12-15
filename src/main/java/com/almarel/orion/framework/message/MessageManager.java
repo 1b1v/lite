@@ -1,9 +1,12 @@
 package com.almarel.orion.framework.message;
 
 import com.google.inject.Inject;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -14,28 +17,21 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
 
 public class MessageManager {
 
-    private static final String PREFIX = "§8[§b1b1v§8] §r";
+    private static final String CHAT_PREFIX_KEY = "chat.prefix";
 
     private final JavaPlugin plugin;
     private final Map<String, String> messages = new HashMap<>();
+    private String chatPrefix = "";
     private final Map<String, List<String>> listMessages = new HashMap<>();
-    private FileConfiguration langConfig;
 
     private static final String[] RESOURCE_FILES = {
-            "lang/chat.yml",
-            "lang/guicommon.yml",
-            "lang/guibrushlist.yml",
-            "lang/guiconstruct.yml",
-            "lang/guiclipboard.yml",
-            "lang/guibrush.yml",
-            "lang/guicommand.yml"
+            "lang/chat.yml"
     };
 
     @Inject
@@ -47,8 +43,7 @@ public class MessageManager {
     public void load() {
         messages.clear();
         listMessages.clear();
-
-        langConfig = new YamlConfiguration();
+        chatPrefix = "";
 
         for (String path : RESOURCE_FILES) {
             YamlConfiguration internalConf = loadDefaultConfig(path);
@@ -58,18 +53,14 @@ public class MessageManager {
             }
 
             parseConfig(internalConf);
-
-            for (String key : internalConf.getKeys(true)) {
-                Object value = internalConf.get(key);
-                if (!(value instanceof ConfigurationSection)) {
-                    langConfig.set(key, value);
-                }
-            }
         }
-    }
 
-    public FileConfiguration getConfig() {
-        return langConfig;
+        String configuredPrefix = messages.remove(CHAT_PREFIX_KEY);
+        if (configuredPrefix == null) {
+            plugin.getLogger().warning("Missing " + CHAT_PREFIX_KEY + " in lang resources; chat prefix is disabled.");
+        } else {
+            chatPrefix = configuredPrefix;
+        }
     }
 
     private YamlConfiguration loadDefaultConfig(String path) {
@@ -101,15 +92,59 @@ public class MessageManager {
 
     public void send(CommandSender sender, OrionMessage message, Object... args) {
         if (sender == null) return;
-        String rawText = get(message.getKey());
+        sender.sendMessage(render(message, args));
+    }
 
-        if (args != null && args.length > 0) {
+    /** Отправляет уже legacy-форматированный текст в чат с общим префиксом, без Type-цвета. */
+    public void sendChat(CommandSender sender, String text) {
+        if (sender == null || text == null) return;
+        sender.sendMessage(chatPrefix + text);
+    }
+
+    /** Отправляет Adventure-сообщение в чат, сохраняя его стили и интерактивные события. */
+    public void sendChat(CommandSender sender, Component message) {
+        if (sender == null || message == null) return;
+        sender.sendMessage(withChatPrefix(message));
+    }
+
+    /** Добавляет общий chat-префикс к Adventure-компоненту без сериализации содержимого. */
+    public Component withChatPrefix(Component message) {
+        return withChatPrefix(chatPrefix, message);
+    }
+
+    static Component withChatPrefix(String prefix, Component message) {
+        if (message == null) return Component.empty();
+        return LegacyComponentSerializer.legacySection().deserialize(prefix).append(message);
+    }
+
+    /**
+     * Отправка игроку по UUID с перебросом на главный поток.
+     *
+     * <p>Нужна тем, кто считает в async (Recolor Apply, разрешение быстрой палитры): писать
+     * в чат из чужого потока нельзя, а держать в домене свой {@code TaskRunner} ради одной
+     * строки — лишняя зависимость. Если игрок вышел, сообщение просто не уходит.</p>
+     */
+    public void sendAsync(UUID playerId, OrionMessage message, Object... args) {
+        if (playerId == null) return;
+        String text = render(message, args);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player != null && player.isOnline()) {
+                player.sendMessage(text);
+            }
+        });
+    }
+
+    /** Подставляет аргументы {@code {0}}…{@code {n}} и красит по типу сообщения. */
+    private String render(OrionMessage message, Object... args) {
+        String rawText = get(message.getKey());
+        if (args != null) {
             for (int i = 0; i < args.length; i++) {
                 String val = args[i] == null ? "null" : String.valueOf(args[i]);
                 rawText = rawText.replace("{" + i + "}", val);
             }
         }
-        sender.sendMessage(colorizeByType(rawText, message.getType()));
+        return colorizeByType(rawText, message.getType());
     }
 
     private String colorizeByType(String text, OrionMessage.Type type) {
@@ -126,7 +161,7 @@ public class MessageManager {
         }
 
         String result = baseColor + text;
-        if (usePrefix) result = PREFIX + result;
+        if (usePrefix) result = chatPrefix + result;
         return result;
     }
 
@@ -159,7 +194,41 @@ public class MessageManager {
     public void sendMessage(CommandSender sender, String key, Object... args) { if (sender != null) sender.sendMessage(get(key, args)); }
 
     private String color(String text) {
-        return ChatColor.translateAlternateColorCodes('&', text);
+        return translateLegacyColors(text);
+    }
+
+    /** Переводит legacy-коды, включая hex-запись {@code &x&R&R&G&G&B&B}. */
+    static String translateLegacyColors(String text) {
+        if (text == null) return null;
+        return ChatColor.translateAlternateColorCodes('&', translateHexColorCodes(text));
+    }
+
+    private static String translateHexColorCodes(String text) {
+        StringBuilder translated = new StringBuilder(text.length());
+        for (int i = 0; i < text.length();) {
+            if (text.charAt(i) == '&' && i + 13 < text.length()
+                    && (text.charAt(i + 1) == 'x' || text.charAt(i + 1) == 'X')) {
+                boolean validHexColor = true;
+                for (int digit = 0; digit < 6; digit++) {
+                    int codeIndex = i + 2 + digit * 2;
+                    if (text.charAt(codeIndex) != '&'
+                            || Character.digit(text.charAt(codeIndex + 1), 16) < 0) {
+                        validHexColor = false;
+                        break;
+                    }
+                }
+                if (validHexColor) {
+                    translated.append('§').append('x');
+                    for (int digit = 0; digit < 6; digit++) {
+                        translated.append('§').append(text.charAt(i + 3 + digit * 2));
+                    }
+                    i += 14;
+                    continue;
+                }
+            }
+            translated.append(text.charAt(i++));
+        }
+        return translated.toString();
     }
 
     public String get(OrionMessage message, Object... args) {

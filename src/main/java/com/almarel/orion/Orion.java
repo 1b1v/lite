@@ -2,15 +2,25 @@ package com.almarel.orion;
 
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.extension.platform.NoCapablePlatformException;
-import com.almarel.orion.framework.loader.DependencyManager; // [NEW] Импорт загрузчика
+import com.almarel.orion.framework.loader.DependencyManager;
+import com.almarel.orion.framework.loader.packet.ManagedPacketRuntime;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.google.inject.Injector;
 
 public final class Orion extends JavaPlugin {
 
+    private ManagedPacketRuntime packetRuntime;
     private Bootstrap context;
     private Injector injector;
+
+    @Override
+    public void onLoad() {
+        packetRuntime = new ManagedPacketRuntime(this);
+        packetRuntime.load();
+    }
+
+    public ManagedPacketRuntime getPacketRuntime() { return packetRuntime; }
 
     @Override
     public void onEnable() {
@@ -47,9 +57,8 @@ public final class Orion extends JavaPlugin {
             return;
         }
 
-        // [DEBUG] Netty Sniffer (Раскомментировать при необходимости жесткой отладки пакетов)
-        // getServer().getPluginManager().registerEvents(new com.almarel.orion.debug.PacketSnifferListener(), this);
-
+        packetRuntime.initialize();
+        if (!isEnabled()) return;
         saveDefaultConfig();
 
         // [STEP 3] Инициализация контекста
@@ -59,8 +68,10 @@ public final class Orion extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (context != null) {
-            context.shutdown();
+        try {
+            if (context != null) context.shutdown();
+        } finally {
+            if (packetRuntime != null) packetRuntime.close();
         }
     }
 }

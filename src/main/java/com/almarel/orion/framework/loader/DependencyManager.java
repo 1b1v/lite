@@ -1,7 +1,7 @@
 package com.almarel.orion.framework.loader;
 
-import com.google.inject.Inject;
-import com.almarel.orion.Orion;
+import org.bukkit.plugin.java.JavaPlugin;
+import com.almarel.orion.framework.loader.packet.PacketLibraryCatalog;
 import net.byteflux.libby.BukkitLibraryManager;
 import net.byteflux.libby.Library;
 import net.byteflux.libby.logging.LogLevel;
@@ -15,7 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 /**
- * Отвечает за динамическую загрузку библиотек (SQLite, HikariCP, Guice) при старте сервера.
+ * Отвечает за динамическую загрузку библиотек (SQLite, HikariCP, Guice, приватный packet runtime) при старте сервера.
  * Это позволяет не вшивать их в JAR, уменьшая размер плагина.
  *
  * ВНИМАНИЕ: Версии HikariCP, sqlite-jdbc, guice, jakarta.inject-api здесь
@@ -25,10 +25,9 @@ import java.nio.file.StandardCopyOption;
  */
 public class DependencyManager {
 
-    private final Orion plugin;
+    private final JavaPlugin plugin;
 
-    @Inject
-    public DependencyManager(Orion plugin) {
+    public DependencyManager(JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -104,6 +103,15 @@ public class DependencyManager {
             plugin.getLogger().severe("Error: " + e.getMessage());
             plugin.getServer().getPluginManager().disablePlugin(plugin);
         }
+    }
+
+    /** onLoad only. Optional packet libraries are verified/cached and relocated, never installed as plugins. */
+    public void loadPacketLibraries() throws IOException {
+        var libraries = new BukkitLibraryManager(plugin, PacketLibraryCatalog.CACHE_DIRECTORY);
+        libraries.setLogLevel(LogLevel.WARN);
+        libraries.addMavenCentral(); // Libby's relocation tools only, not floating packet transitives.
+        Path directory = plugin.getDataFolder().toPath().resolve(PacketLibraryCatalog.CACHE_DIRECTORY);
+        com.almarel.orion.framework.loader.packet.PacketLibraryInstaller.install(libraries, directory);
     }
 
     /**

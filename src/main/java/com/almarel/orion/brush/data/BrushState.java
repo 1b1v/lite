@@ -43,6 +43,18 @@ public interface BrushState {
         return "Unknown";
     }
 
+    /**
+     * Слово перед именем в GUI: {@code "Brush "} у кистей, {@code "Tool "} у инструментов FAWE.
+     *
+     * <p>Вид решает само состояние: раньше {@code FaweToolState} держал для этого отдельный
+     * {@code getMenuTitle} и отдельный {@code getDisplayHeader}, а окно настроек всё равно
+     * называло инструмент кистью — три имени у одного объекта. Префикс — данные, как и имя;
+     * склейку с ним делает presentation ({@code BrushListText.menuTitle}).</p>
+     */
+    default String getDisplayPrefix() {
+        return "Brush ";
+    }
+
     default boolean hasActiveBuffer() {
         return false;
     }

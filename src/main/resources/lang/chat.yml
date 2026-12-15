@@ -1,4 +1,11 @@
 # ==========================================
+# 0. CHAT PRESENTATION
+# ==========================================
+chat:
+  # Серые скобки; 1b1v — жирный более насыщенный сине-голубой градиент.
+  prefix: "&8[&x&0&0&6&B&F&F&l1&x&0&B&7&F&F&F&lb&x&1&3&8&F&F&F&l1&x&1&C&A&3&F&F&lv&r&8] &r"
+
+# ==========================================
 # 1. GLOBAL & COMMANDS
 # ==========================================
 command:
@@ -14,6 +21,7 @@ command:
     buffer: "&e/1b1v buffer &7- Open clipboard"
     brush: "&e/1b1v brush &7- Active brush settings"
     brushes: "&e/1b1v brushes &7- Brush selection and management"
+    id: "&e//id &7- Block ID catalog"
     #list: "&e/1b1v list &7- List of schematics in buffer"
   reload-success: "&aConfiguration successfully reloaded!"
 
@@ -40,6 +48,7 @@ listener:
   wait-copy: "Please wait for the copy to finish."
   schem:
     load-success: "Schematic &e{0} &7loaded into buffer."
+    load-url-success: "Schematic loaded from URL and added to {0}."
     load-error: "Schematic load error: {0}"
     save-success: "Schematic saved as &e{0}"
     unknown-format: "Unknown schematic format."
@@ -69,10 +78,15 @@ listener:
 # ==========================================
 region:
   complete: "Region successfully created ({0} blocks)."
-  too-large: "Selection is too large ({0} blocks)."
+  # {0} — человекочитаемый лимит из MirrorCommand.MAX_REGION_VOLUME_LABEL.
+  too-large: "Region too large (Max {0} blocks)."
   pos-set: "Position {0} set ({1})."
   selection-required: "Please select a region first."
   error: "Region generation error: {0}"
+  scale:
+    usage: "Usage: //scale <factor> [nosmooth]"
+    success: "Region scaled by {0}x; smoothing iterations: {1}."
+    empty-success: "Scale completed by {0}x. The scaled result was all air inside the selection; original blocks there were cleared."
   invalid-number: "Invalid number: {0}"
   empty-hand: "Hand is empty."
   empty-slot: "Slot {0} is empty."
@@ -92,6 +106,16 @@ buffer:
   added-single: "Object added{0}"
   added-single-brush-suffix: " to brush."
   added-single-suffix: "."
+
+  fawe-migration:
+    imported: "FAWE clipboard imported into the global buffer."
+    deleted: "FAWE clipboard deleted."
+    missing: "No saved FAWE clipboard was found."
+    busy: "A FAWE clipboard operation is already in progress."
+    changed: "The FAWE clipboard changed during the operation. Try again."
+    failed: "Could not import the FAWE clipboard. The original was kept; try again."
+    delete-failed: "Could not delete the FAWE clipboard. Try again."
+    delete-pending: "FAWE clipboard deletion is pending; it will be retried."
 
   # RAW Parts
   item:
@@ -145,34 +169,33 @@ paste:
 # ==========================================
 brush:
   wait-generation: "Wait for generation to complete..."
+  limit-buffer: "You cannot use this slot (limit exceeded)."
 
   controller:
     cant-bind-air: "Cannot bind brush to air."
     cant-use-item: "Cannot use this item."
+    equipped: "&7Equipped brush &b{0}&7. Open brush list - &f/1b1v brushes"
     unbind: "Brush /br {0} unbound from {1}"
-    copy-equipped: "Copy brush bound to {0}{1}"
-    cp-bound: "Brush bound to &6{0}"
     cp-error: "Argument error: {0}"
 
-    plump-active: "Plump brush (R={0}) activated on {1}."
-    gen-active: "Gen brush (R={0}) activated."
-    crystal-active: "Crystal brush (R={0}) activated on {1}."
-
-    editor-activated: "Editor mode activated."
     editor-help:
       - "&7LMB/RMB: Set point"
-      - "&7LMB on point: Select/Move"
+      - "&7LMB on point: Select/Deselect; elsewhere: Move"
       - "&7RMB on point: Rotate"
     pastebin-required: "Provide a link (Pastebin)."
 
-    json-copy: "&a[1b1v] JSON for '{0}' (Click to copy)"
+    json-copy: "&aJSON for '{0}' (Click to copy)"
     json-hover: "Click to copy!"
     group-not-found: "Group '{0}' not found."
 
-    bound: "Brush {0} bound to {1}."
     tool-bound: "Tool {0} bound to {1}."
-    size-set: "Size set to {0}."
+    size-set: "&aSize changed to {0}. &7Change size in the menu - &f/1b1v brush"
     no-size: "This brush does not support size changing."
+
+  macro:
+    # {0} — лимит пула макросов кисти (SessionMacroData.maxMacroBind).
+    bind-limit: "Macro bind limit reached ({0})!"
+    inline-record-hint: "Type command(s) in chat. Wait or move to finish."
 
   cp:
     error-generic: "Error: {0}"
@@ -188,7 +211,6 @@ brush:
       details: "&7 (Total Volume: {1}, Anchor: {2})"
       internal-error: "Internal error: Brush state not found."
       search-timeout: "Search timed out."
-      too-large: "Object is too large for Magic Copy."
 
     clear:
       brush: "Current brush buffer cleared."
@@ -212,6 +234,8 @@ brush:
 
   gen:
     syntax-error: "Syntax error: {0}"
+    no-formula: "&cFormula is empty — enter an expression first."
+    formula-too-long: "&cFormula is too long (max 256 characters)."
 
 # ==========================================
 # 7. CONSTRUCT EDITOR
@@ -244,6 +268,11 @@ construct:
     # Type.RAW (Colors are not added here, they will be controlled by code if needed)
     point-name-center: "Center"
     point-name-numbered: "Point #{0}"
+    # Экспорт группы схем в буфер обмена (ConstructGroupListPresenter).
+    export-click: "Click here to copy: {0}"
+    export-hover: "Click to copy the group as JSON"
+    # exportGroupToJson возвращает null только когда группы нет в библиотеке.
+    export-error: "Export failed: group not found."
 
 # ==========================================
 # 8. SCROLL CONTROLLER
@@ -298,7 +327,7 @@ parser:
 # 13. PROMPTS & INPUT
 # ==========================================
 prompt:
-  # Type.RAW (For Action Bar, [1b1v] prefix is not needed)
+  # Type.RAW never receives the chat prefix automatically; use sendChat for player chat.
   action-bar: "Waiting for input... {0}{1}s"
 
 # ==========================================
@@ -316,11 +345,8 @@ network:
 # 15. GUI MESSAGES (Refactored)
 # ==========================================
 gui:
-  brush-list:
-    errors:
-      limit-buffer: "You cannot use this slot (limit exceeded)."
-
   clipboard:
+    schems-added: "&aAdded &f{0}&a schematics."
     group-unpacked: "Group unpacked successfully."
     group-copy-error: "&cCannot copy group to this slot."
     folder-not-empty: "&cFolder is not empty! Delete all schematics inside first."
@@ -330,11 +356,52 @@ gui:
   common:
     limit-reached: "&cElement limit reached."
     material-exists: "&cThis block is already in the list!"
-    material-prompt: "&e[1b1v] &7Hold a block in your cursor and click here."
+    material-prompt: "&7Hold a block in your cursor and click here."
+
+  # Ошибки применения значения: набор паттерна/маски отвергнут FAWE.
+  error:
+    invalid-syntax: "&cInvalid pattern or mask syntax."
+
+  # Каталог block ID: выдача блока из GUI.
+  customid:
+    not-obtainable: "&cThis technical block cannot be obtained."
+    inventory-full: "&7Inventory full! Items dropped on the ground."
+
+  # Recolor: меню пар «было → станет».
+  recolor:
+    no-pairs: "&cNo recolor pairs configured. Set at least one block above."
+    no-selection: "&cMake a region selection first."
+    selection-changed: "&cYour selection changed since this menu was opened. Reopen //recolor to refresh the pairs."
+    no-we-session: "&cNo active WorldEdit session."
+    no-shape-match: "&cNo shape-matching candidates found for the configured pairs."
+    limit-exceeded: "&cToo many blocks changed, limit exceeded."
+    failed: "&cRecolor failed: {0}"
+    done: "&aRecolor done: {0} blocks changed ({1}s)."
 
 # ДОПОЛНЕНИЕ К СЕКЦИИ CONSTRUCT (Вставь это внутрь существующего блока construct.editor)
 # construct:
 #   editor:
-#     export-click: "&8[&b1b1v&8] &fНажмите сюда, чтобы скопировать код конструкта: &e{0}"
+#     export-click: "&fНажмите сюда, чтобы скопировать код конструкта: &e{0}"
 #     export-hover: "&7Кликнуть для копирования"
-#     export-error: "&8[&b1b1v&8] &cОшибка экспорта: группа не найдена."
+#     export-error: "&cОшибка экспорта: группа не найдена."
+
+curve:
+  preflight-rejected: "Generation cancelled: {0}"
+
+curve-brush:
+  preflight-rejected: "Build cancelled: {0} Points kept."
+  too-large: "Curve is too large. Reduce Sag, stem length, liana count or path length; points kept."
+  busy: "Building; please wait."
+  cleared: "Points cleared."
+  last-point: "Aim at the LAST point to build; Shift + click clears points."
+  min-points: "Select at least two different points."
+  no-target: "No target block in range."
+  out-of-range: "Target is out of range."
+  limit: "Point rejected: duplicate or path limit (64 points / 2048 blocks)."
+  point-selected: "Point {0} selected. LMB: move or deselect."
+  point-deselected: "Point {0} deselected."
+  point-moved: "Point {0} moved."
+  move-rejected: "Move rejected: duplicate or path too long. Point unchanged."
+  point-added: "RMB last point: build. Shift+click: clear."
+  failed: "Build failed; partial changes are undoable. Points retained."
+  help: "LMB: select/move; selected point: deselect. RMB: append; last point: build. Shift+click: clear."

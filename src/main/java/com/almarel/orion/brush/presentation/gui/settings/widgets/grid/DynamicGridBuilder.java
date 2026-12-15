@@ -6,26 +6,13 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * Двухпроходный строитель сетки (Two-Pass Layout).
- * Гарантирует, что кнопки получают свои "родные" слоты в первую очередь.
- * Коллизии (сироты) разрешаются только после того, как основная сетка построена.
- */
+/** Leading controls occupy a contiguous prefix; other widgets retain preferred slots where possible. */
 public class DynamicGridBuilder {
-
+    private static final List<Integer> GRID_SLOTS = List.of(14, 15, 16, 23, 24, 25, 32, 33, 34);
     private final BrushState state;
-
-    // Бронирования: Слот -> Действие отрисовки
-    private final Map<Integer, Runnable> exactPlacements = new HashMap<>();
-    // Сироты (те, кому не хватило их любимого слота)
+    private final Map<Integer, Consumer<Integer>> exactPlacements = new LinkedHashMap<>();
     private final List<Consumer<Integer>> orphans = new ArrayList<>();
-
-    // Доступные слоты (наша матрица 3x3)
-    private final List<Integer> availableSlots = new ArrayList<>(Arrays.asList(
-            14, 15, 16,
-            23, 24, 25,
-            32, 33, 34
-    ));
+    private final List<Consumer<Integer>> leadingPlacements = new ArrayList<>();
 
     public DynamicGridBuilder(BrushState state) {
         this.state = state;
@@ -34,47 +21,45 @@ public class DynamicGridBuilder {
     public <T> DynamicGridBuilder tryInject(int preferredSlot, Class<T> featureClass, BiConsumer<Integer, T> drawAction) {
         if (featureClass.isInstance(state)) {
             T castedState = featureClass.cast(state);
-
-            if (!exactPlacements.containsKey(preferredSlot)) {
-                // Место свободно - бронируем его за этой кнопкой
-                exactPlacements.put(preferredSlot, () -> drawAction.accept(preferredSlot, castedState));
-            } else {
-                // Место занято - отправляем в лист ожидания
-                orphans.add((slot) -> drawAction.accept(slot, castedState));
-            }
+            tryInjectIf(preferredSlot, true, slot -> drawAction.accept(slot, castedState));
         }
         return this;
     }
 
     public DynamicGridBuilder tryInjectIf(int preferredSlot, boolean condition, Consumer<Integer> drawAction) {
         if (condition) {
-            if (!exactPlacements.containsKey(preferredSlot)) {
-                exactPlacements.put(preferredSlot, () -> drawAction.accept(preferredSlot));
-            } else {
-                orphans.add(drawAction);
-            }
+            if (!exactPlacements.containsKey(preferredSlot)) exactPlacements.put(preferredSlot, drawAction);
+            else orphans.add(drawAction);
         }
         return this;
     }
 
-    /**
-     * [NEW] Выполняет физическую отрисовку.
-     * Обязательно вызывать в самом конце цепочки tryInject!
-     */
-    public void commit() {
-        // Этап 1: Рисуем все кнопки на их законных местах
-        for (Map.Entry<Integer, Runnable> entry : exactPlacements.entrySet()) {
-            entry.getValue().run();
-            // Вычеркиваем занятый слот из списка доступных
-            availableSlots.remove(entry.getKey());
+    /** First grid slots, in registration order, regardless of other providers' preferred slots. */
+    public void injectLeading(Consumer<Integer> drawAction) {
+        if (leadingPlacements.size() == GRID_SLOTS.size()) {
+            throw new IllegalStateException("The settings grid supports at most " + GRID_SLOTS.size() + " leading controls");
         }
+        leadingPlacements.add(drawAction);
+    }
 
-        // Этап 2: Раскидываем сирот (сглаживание, гравитацию) по оставшимся дыркам
-        for (Consumer<Integer> orphan : orphans) {
-            if (!availableSlots.isEmpty()) {
-                int nextFreeSlot = availableSlots.remove(0); // Берем первую свободную дырку (обычно в конце)
-                orphan.accept(nextFreeSlot);
+    /** Call after all providers have registered their controls. */
+    public void commit() {
+        List<Integer> available = new ArrayList<>(GRID_SLOTS);
+        for (Consumer<Integer> leading : leadingPlacements) leading.accept(available.remove(0));
+
+        List<Consumer<Integer>> displaced = new ArrayList<>();
+        for (var entry : exactPlacements.entrySet()) {
+            if (GRID_SLOTS.contains(entry.getKey()) && !available.contains(entry.getKey())) {
+                displaced.add(entry.getValue());
+            } else {
+                entry.getValue().accept(entry.getKey());
+                available.remove(entry.getKey());
             }
+        }
+        displaced.addAll(orphans);
+        for (Consumer<Integer> orphan : displaced) {
+            if (available.isEmpty()) break;
+            orphan.accept(available.remove(0));
         }
     }
 }

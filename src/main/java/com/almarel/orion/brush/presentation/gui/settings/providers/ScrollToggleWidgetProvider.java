@@ -6,7 +6,6 @@ import com.almarel.orion.brush.data.capabilities.ScrollActionable;
 import com.almarel.orion.brush.presentation.gui.api.WidgetProvider;
 import com.almarel.orion.brush.presentation.gui.settings.UniversalBrushController;
 import com.almarel.orion.framework.gui.common.OrionMenuHolder;
-import com.almarel.orion.framework.gui.configurationlegacy.ConfigurationGuiStore;
 import com.almarel.orion.framework.gui.session.GuiSession;
 import com.almarel.orion.framework.gui.session.GuiStateManager;
 import com.almarel.orion.brush.presentation.gui.settings.widgets.grid.DynamicGridBuilder;
@@ -16,13 +15,10 @@ import org.bukkit.entity.Player;
 public class ScrollToggleWidgetProvider implements WidgetProvider {
 
     private final GuiStateManager sessionManager; // [FIX] Заменено
-    private final ConfigurationGuiStore configStore;
 
     @Inject
-    public ScrollToggleWidgetProvider(GuiStateManager sessionManager,
-                                      ConfigurationGuiStore configStore) { // [FIX] Заменено
+    public ScrollToggleWidgetProvider(GuiStateManager sessionManager) {
         this.sessionManager = sessionManager;
-        this.configStore = configStore;
     }
 
     @Override
@@ -34,7 +30,7 @@ public class ScrollToggleWidgetProvider implements WidgetProvider {
         GuiSession session = sessionManager.getSession(player); // [FIX] Прямой доступ
         boolean enabled = session.isScrollModeEnabled();
 
-        WidgetScroll.drawToggle(holder, 37, configStore.getCommon(), enabled, () -> {
+        WidgetScroll.drawToggle(holder, 37, enabled, () -> {
             session.setScrollModeEnabled(!enabled);
             refreshCallback.run();
         });
